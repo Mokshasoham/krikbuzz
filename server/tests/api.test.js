@@ -1,0 +1,455 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { after, before, describe, it } from 'node:test';
+import supertest from 'supertest';
+import WebSocket from 'ws';
+
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'test-secret-krikbuzz-super-secure-key-12345';
+process.env.SIMULATOR_INTERVAL_MS = '2500';
+process.env.GEMINI_API_KEY = '';
+
+const { createApp } = await import('../src/app.js');
+const { connectDatabase, disconnectDatabase } = await import('../src/config/db.js');
+const { Ball } = await import('../src/models/Ball.js');
+const { Chat } = await import('../src/models/Chat.js');
+const { Prediction } = await import('../src/models/Prediction.js');
+const { ensureAdminAccount } = await import('../src/services/authService.js');
+const { processAsyncBallCommentary } = await import('../src/services/chatService.js');
+const { setGeminiTestOverride } = await import('../src/services/geminiService.js');
+const { ensureDemoMatch } = await import('../src/services/matchService.js');
+const { scoreOverPredictions } = await import('../src/services/predictionService.js');
+const { simulatorManager } = await import('../src/services/simulatorService.js');
+const { chatRateLimiter } = await import('../src/routes/matchRoutes.js');
+const { calculatePredictionPoints, computeMatchStatsFromBalls } = await import('../src/utils/cricket.js');
+const { wsHub } = await import('../src/ws/wsServer.js');
+
+let server;
+let request;
+let wsBaseUrl;
+let fanToken;
+let fan2Token;
+let fanUser;
+let fan2User;
+let adminToken;
+
+function openWs(path) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(`${wsBaseUrl}${path}`);
+    const messages = [];
+    ws.on('message', (raw) => {
+      messages.push(JSON.parse(raw.toString('utf8')));
+    });
+    ws.on('open', () => resolve({ ws, messages }));
+    ws.on('error', reject);
+  });
+}
+
+async function waitFor(predicate, timeoutMs = 4000, intervalMs = 25) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (predicate()) return true;
+    await new Promise((r) => setTimeout(r, intervalMs));
+  }
+  return false;
+}
+
+describe('Krikbuzz Live - Full Backend Verification Suite', () => {
+  before(async () => {
+    await connectDatabase();
+    await ensureDemoMatch('demo');
+    await ensureAdminAccount({
+      name: 'Admin Tester',
+      email: 'admin@krikbuzz.test',
+      password: 'AdminPassword123!',
+    });
+
+    simulatorManager.setCommentaryHook(processAsyncBallCommentary);
+
+    const app = createApp();
+    server = http.createServer(app);
+    wsHub.attach(server);
+    await new Promise((resolve) => server.listen(0, resolve));
+    const { port } = server.address();
+    wsBaseUrl = `ws://127.0.0.1:${port}`;
+    request = supertest(server);
+  });
+
+  after(async () => {
+    setGeminiTestOverride(null);
+    simulatorManager.stopAll();
+    await wsHub.close();
+    if (server) {
+      await new Promise((resolve) => server.close(resolve));
+    }
+    await disconnectDatabase();
+  });
+
+  it('GET /api/health returns { status: "ok" }', async () => {
+    const res = await request.get('/api/health');
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, { status: 'ok' });
+  });
+
+  it('handles signup, login, prevents public admin signup, and rejects invalid JWT', async () => {
+    const signupRes = await request.post('/api/auth/signup').send({
+      name: 'Aarav Fan',
+      email: 'aarav@example.com',
+      password: 'Password123!',
+      role: 'admin', // Must be ignored — forced to 'fan'
+    });
+    assert.equal(signupRes.status, 201);
+    assert.ok(signupRes.body.token);
+    assert.equal(signupRes.body.user.role, 'fan');
+    assert.equal(signupRes.body.user.passwordHash, undefined);
+    fanToken = signupRes.body.token;
+    fanUser = signupRes.body.user;
+
+    const dupRes = await request.post('/api/auth/signup').send({
+      name: 'Duplicate',
+      email: 'aarav@example.com',
+      password: 'Password123!',
+    });
+    assert.equal(dupRes.status, 409);
+
+    const fan2Res = await request.post('/api/auth/signup').send({
+      name: 'Maya Fan',
+      email: 'maya@example.com',
+      password: 'Password123!',
+    });
+    assert.equal(fan2Res.status, 201);
+    fan2Token = fan2Res.body.token;
+    fan2User = fan2Res.body.user;
+
+    const loginFan = await request.post('/api/auth/login').send({
+      email: 'aarav@example.com',
+      password: 'Password123!',
+    });
+    assert.equal(loginFan.status, 200);
+    assert.ok(loginFan.body.token);
+
+    const badPass = await request.post('/api/auth/login').send({
+      email: 'aarav@example.com',
+      password: 'wrong-password',
+    });
+    assert.equal(badPass.status, 401);
+
+    const adminLogin = await request.post('/api/auth/login').send({
+      email: 'admin@krikbuzz.test',
+      password: 'AdminPassword123!',
+    });
+    assert.equal(adminLogin.status, 200);
+    assert.equal(adminLogin.body.user.role, 'admin');
+    adminToken = adminLogin.body.token;
+
+    const badJwtRes = await request
+      .post('/api/matches/demo/chat')
+      .set('Authorization', 'Bearer not.a.real.jwt')
+      .send({ text: 'Hello' });
+    assert.equal(badJwtRes.status, 401);
+
+    const noJwtRes = await request
+      .post('/api/matches/demo/predictions')
+      .send({ innings: 1, over: 1, bucket: '6-10' });
+    assert.equal(noJwtRes.status, 401);
+  });
+
+  it('enforces fan and admin role authorization', async () => {
+    const fanSimulate = await request
+      .post('/api/matches/demo/simulate')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ action: 'step' });
+    assert.equal(fanSimulate.status, 403);
+
+    const fanAdmin = await request
+      .get('/api/admin/overview')
+      .set('Authorization', `Bearer ${fanToken}`);
+    assert.equal(fanAdmin.status, 403);
+
+    const adminPredict = await request
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ innings: 1, over: 1, bucket: '6-10' });
+    assert.equal(adminPredict.status, 403);
+
+    const adminOverview = await request
+      .get('/api/admin/overview')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(adminOverview.status, 200);
+    assert.equal(adminOverview.body.counts.users, 3);
+  });
+
+  it('locks predictions properly, prevents duplicates, scores accurately, and updates leaderboard', async () => {
+    // Submit valid predictions for over 1 BEFORE any ball is bowled
+    const p1 = await request
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ innings: 1, over: 1, bucket: '6-10' });
+    assert.equal(p1.status, 201);
+
+    const p2 = await request
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${fan2Token}`)
+      .send({ innings: 1, over: 1, bucket: '0-5' });
+    assert.equal(p2.status, 201);
+
+    // Duplicate prediction rejected via unique MongoDB index
+    const dup = await request
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ innings: 1, over: 1, bucket: '11+' });
+    assert.equal(dup.status, 409);
+
+    // Simulate balls until over 1 completes (6 legal balls), checking lock after ball 1
+    const firstBall = await simulatorManager.step('demo');
+    assert.equal(firstBall.seq, 1);
+    assert.equal(firstBall.over, 1);
+
+    // Attempting to predict over 1 AFTER ball 1 MUST be locked (409)
+    const locked = await request
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ innings: 1, over: 1, bucket: '6-10' });
+    assert.equal(locked.status, 409);
+    assert.equal(locked.body.code, 'PREDICTION_LOCKED');
+
+    // Keep simulating until over 1 is completed
+    for (let i = 0; i < 20; i += 1) {
+      const matchRes = await request.get('/api/matches/demo');
+      if (matchRes.body.match.scoreboard.completedOvers >= 1) break;
+      await simulatorManager.step('demo');
+    }
+
+    // Wait briefly for async prediction scoring to finish
+    await waitFor(async () => {
+      const unscored = await Prediction.countDocuments({
+        matchId: 'demo',
+        innings: 1,
+        over: 1,
+        scored: false,
+      });
+      return unscored === 0;
+    }, 3000);
+
+    // Verify async scoring completed cleanly using stored deliveries
+    const over1Balls = await Ball.find({ matchId: 'demo', cycle: 1, innings: 1, over: 1 }).lean();
+    const actualRuns = over1Balls.reduce((sum, b) => sum + b.runs + b.extras, 0);
+    const expectedP1 = calculatePredictionPoints('6-10', actualRuns);
+    const expectedP2 = calculatePredictionPoints('0-5', actualRuns);
+
+    await waitFor(async () => {
+      const count = await Prediction.countDocuments({ matchId: 'demo', scored: true });
+      return count === 2;
+    }, 3000);
+
+    const savedP1 = await Prediction.findOne({ userId: fanUser.id, innings: 1, over: 1 }).lean();
+    const savedP2 = await Prediction.findOne({ userId: fan2User.id, innings: 1, over: 1 }).lean();
+    assert.equal(savedP1.scored, true);
+    assert.equal(savedP1.points, expectedP1.points);
+    assert.equal(savedP2.scored, true);
+    assert.equal(savedP2.points, expectedP2.points);
+
+    // Re-running scoring must NOT double-score (scoredCount === 0)
+    const rescore = await scoreOverPredictions({ matchId: 'demo', cycle: 1, innings: 1, over: 1 });
+    assert.equal(rescore.scoredCount, 0);
+
+    const lbRes = await request.get('/api/matches/demo/leaderboard');
+    assert.equal(lbRes.status, 200);
+    assert.equal(lbRes.body.leaderboard.length, 2);
+    const totalPointsInLb = lbRes.body.leaderboard.reduce((sum, r) => sum + r.points, 0);
+    assert.equal(totalPointsInLb, expectedP1.points + expectedP2.points);
+    // Ensure emails are never leaked on public leaderboard
+    assert.equal(lbRes.body.leaderboard[0].email, undefined);
+  });
+
+  it('persists balls with increasing seq, accurate scoreboard, and supports since=<seq>', async () => {
+    const allRes = await request.get('/api/matches/demo/balls?since=0');
+    assert.equal(allRes.status, 200);
+    const balls = allRes.body.balls;
+    assert.ok(balls.length >= 6);
+
+    for (let i = 0; i < balls.length; i += 1) {
+      assert.equal(balls[i].seq, i + 1);
+    }
+
+    const sinceRes = await request.get('/api/matches/demo/balls?since=3');
+    assert.equal(sinceRes.status, 200);
+    assert.equal(sinceRes.body.balls.length, balls.length - 3);
+    assert.equal(sinceRes.body.balls[0].seq, 4);
+
+    const invalidSince = await request.get('/api/matches/demo/balls?since=-5');
+    assert.equal(invalidSince.status, 400);
+
+    // Cross-check Match API scoreboard against pure recomputation from MongoDB Ball docs
+    const matchRes = await request.get('/api/matches/demo');
+    const match = matchRes.body.match;
+    const recomputed = computeMatchStatsFromBalls(balls, match);
+    assert.equal(match.scoreboard.runs, recomputed.runs);
+    assert.equal(match.scoreboard.wickets, recomputed.wickets);
+    assert.equal(match.scoreboard.overs, recomputed.overs);
+    assert.equal(match.scoreboard.runRate, recomputed.runRate);
+
+    // Verify asynchronous commentary populated for persisted balls
+    await waitFor(async () => {
+      const pending = await Ball.countDocuments({ matchId: 'demo', commentary: null });
+      return pending === 0;
+    }, 3000);
+    const firstCommented = await Ball.findOne({ matchId: 'demo', seq: 1 }).lean();
+    assert.ok(firstCommented.commentary && firstCommented.commentary.length > 5);
+  });
+
+  it('replays missed balls in order without duplicates on WebSocket reconnect and handles 50 concurrent clients', async () => {
+    const existingBalls = (await request.get('/api/matches/demo/balls?since=0')).body.balls;
+    const maxSeqBefore = existingBalls[existingBalls.length - 1].seq;
+    const replayFrom = Math.max(0, maxSeqBefore - 3);
+
+    // Reconnecting client requesting missed balls from `replayFrom`
+    const { ws: replayWs, messages: replayMsgs } = await openWs(`/ws?matchId=demo&since=${replayFrom}`);
+    const synced = await waitFor(() => replayMsgs.some((m) => m.type === 'sync_complete'), 3000);
+    assert.equal(synced, true);
+
+    const replayedBalls = replayMsgs.filter((m) => m.type === 'ball').map((m) => m.seq);
+    assert.deepEqual(
+      replayedBalls,
+      existingBalls.filter((b) => b.seq > replayFrom).map((b) => b.seq)
+    );
+    replayWs.close();
+
+    // Connect 50 simultaneous clients from current latest seq
+    const clients = await Promise.all(
+      Array.from({ length: 50 }, () => openWs(`/ws?matchId=demo&since=${maxSeqBefore}`))
+    );
+    await Promise.all(
+      clients.map(({ messages }) =>
+        waitFor(() => messages.some((m) => m.type === 'sync_complete'), 4000)
+      )
+    );
+
+    const startTime = Date.now();
+    const liveBall = await simulatorManager.step('demo');
+
+    await Promise.all(
+      clients.map(({ messages }) =>
+        waitFor(() => messages.some((m) => m.type === 'ball' && m.seq === liveBall.seq), 1000)
+      )
+    );
+    const fanOutMs = Date.now() - startTime;
+    assert.ok(fanOutMs < 1000, `Expected fan-out < 1000ms, got ${fanOutMs}ms`);
+
+    for (const { ws, messages } of clients) {
+      const ballSeqs = messages.filter((m) => m.type === 'ball').map((m) => m.seq);
+      assert.deepEqual(ballSeqs, [liveBall.seq]);
+      ws.close();
+    }
+
+    // Verify duplicate prevention during simultaneous replay + live broadcast
+    const { ws: raceWs, messages: raceMsgs } = await openWs(`/ws?matchId=demo&since=0`);
+    const [, raceBall] = await Promise.all([
+      waitFor(() => raceMsgs.some((m) => m.type === 'sync_complete'), 4000),
+      simulatorManager.step('demo'),
+    ]);
+    await waitFor(() => raceMsgs.some((m) => m.type === 'ball' && m.seq === raceBall.seq), 2000);
+    const seqs = raceMsgs.filter((m) => m.type === 'ball').map((m) => m.seq);
+    assert.equal(new Set(seqs).size, seqs.length, 'No duplicate sequences allowed');
+    for (let i = 1; i < seqs.length; i += 1) {
+      assert.ok(seqs[i] > seqs[i - 1], 'Sequences must be strictly ascending');
+    }
+    raceWs.close();
+  });
+
+  it('moderates chat (HTTP 422), does not save rejected messages, broadcasts valid chat, and rate-limits at 5/10s', async () => {
+    chatRateLimiter.reset();
+
+    const { ws, messages } = await openWs('/ws?matchId=demo&since=999999');
+    await waitFor(() => messages.some((m) => m.type === 'sync_complete'), 2000);
+
+    // 1. Abusive message blocked with 422 and NEVER persisted or broadcast
+    const abusiveRes = await request
+      .post('/api/matches/demo/chat')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ text: 'You are an absolute idiot!' });
+    assert.equal(abusiveRes.status, 422);
+    const savedBad = await Chat.findOne({ text: /absolute idiot/i });
+    assert.equal(savedBad, null);
+
+    // 2. Separation of API failure vs moderation decision test
+    setGeminiTestOverride({
+      moderate: async () => ({
+        decision: 'error',
+        provider: 'gemini',
+        category: 'provider_error',
+        reason: 'Simulated outage',
+      }),
+    });
+    const outageRes = await request
+      .post('/api/matches/demo/chat')
+      .set('Authorization', `Bearer ${fan2Token}`)
+      .send({ text: 'Nice cover drive!' });
+    assert.equal(outageRes.status, 503);
+    assert.equal(outageRes.body.code, 'MODERATION_UNAVAILABLE');
+    setGeminiTestOverride(null);
+
+    // 3. Valid fan chat passes, persists, broadcasts, and hits 5/10s rate limit on 6th
+    chatRateLimiter.reset();
+    for (let i = 1; i <= 5; i += 1) {
+      const ok = await request
+        .post('/api/matches/demo/chat')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ text: `Great shot #${i}!` });
+      assert.equal(ok.status, 201);
+    }
+    const limited = await request
+      .post('/api/matches/demo/chat')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ text: 'Sixth message too fast!' });
+    assert.equal(limited.status, 429);
+
+    const gotBroadcast = await waitFor(
+      () => messages.filter((m) => m.type === 'chat').length === 5,
+      2000
+    );
+    assert.equal(gotBroadcast, true);
+    assert.equal(
+      messages.some((m) => m.type === 'chat' && /idiot/i.test(m.message?.text || '')),
+      false
+    );
+    ws.close();
+  });
+
+  it('grounds Ask the Match in real MongoDB stats and refuses unsupported questions', async () => {
+    const match = (await request.get('/api/matches/demo')).body.match;
+
+    const runsRes = await request
+      .post('/api/matches/demo/ask')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ question: 'How many runs have been scored?' });
+    assert.equal(runsRes.status, 200);
+    assert.equal(runsRes.body.refused, false);
+    assert.ok(runsRes.body.answer.includes(String(match.scoreboard.runs)));
+
+    const rrRes = await request
+      .post('/api/matches/demo/ask')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ question: 'What is the current run rate?' });
+    assert.equal(rrRes.status, 200);
+    assert.equal(rrRes.body.refused, false);
+    assert.ok(rrRes.body.answer.includes(String(match.scoreboard.runRate)));
+
+    const scorerRes = await request
+      .post('/api/matches/demo/ask')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ question: 'Who is the top scorer?' });
+    assert.equal(scorerRes.status, 200);
+    assert.equal(scorerRes.body.refused, false);
+    if (match.topScorer) {
+      assert.ok(scorerRes.body.answer.includes(match.topScorer.name));
+    }
+
+    const refuseRes = await request
+      .post('/api/matches/demo/ask')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ question: 'What is the weather forecast in Mumbai tomorrow?' });
+    assert.equal(refuseRes.status, 200);
+    assert.equal(refuseRes.body.refused, true);
+  });
+});

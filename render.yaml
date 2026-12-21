@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: krikbuzz-live-api
+    env: node
+    rootDir: server
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: ADMIN_NAME
+        value: Krikbuzz Admin
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_MATCH_ID
+        value: demo
+      - key: SIMULATOR_INTERVAL_MS
+        value: 2500
+      - key: SIMULATOR_AUTO_START
+        value: "true"
+      - key: DEMO_CYCLE_COOLDOWN_MS
+        value: 9000
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_TIMEOUT_MS
+        value: 10000
+      - key: MODERATION_FAIL_CLOSED
+        value: "false"
