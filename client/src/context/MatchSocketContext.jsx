@@ -31,18 +31,6 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
   const reconnectAttemptRef = useRef(0);
   const unmountedRef = useRef(false);
 
-  const refreshMatch = useCallback(async () => {
-    try {
-      const data = await apiRequest(`/api/matches/${matchId}`);
-      setMatch(data.match);
-      setApiError('');
-      return data.match;
-    } catch (err) {
-      setApiError(err.message || 'Failed to load match state');
-      return null;
-    }
-  }, [matchId]);
-
   const refreshLeaderboard = useCallback(async () => {
     try {
       const data = await apiRequest(`/api/matches/${matchId}/leaderboard`);
@@ -58,6 +46,18 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
       setMessages(data.messages || []);
     } catch {
       // Non-fatal
+    }
+  }, [matchId]);
+
+  const refreshMatch = useCallback(async () => {
+    try {
+      const data = await apiRequest(`/api/matches/${matchId}`);
+      setMatch(data.match);
+      setApiError('');
+      return data.match;
+    } catch (err) {
+      setApiError(err.message || 'Failed to load match state');
+      return null;
     }
   }, [matchId]);
 
@@ -82,6 +82,18 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
     if (ball.scoreboard) {
       setMatch((prev) => {
         if (!prev) return prev;
+        const oversLimit = prev.oversPerInnings || 20;
+        const sameInningsAndCycle =
+          (ball.cycle ?? prev.cycle) === prev.cycle &&
+          (ball.innings ?? prev.innings) === prev.innings;
+        const nextMaxStartedOver = sameInningsAndCycle
+          ? Math.max(prev.scoreboard?.maxStartedOver || 0, ball.over || 0)
+          : ball.over || 0;
+        const nextPredictableOver =
+          ball.scoreboard.status === 'completed' || nextMaxStartedOver >= oversLimit
+            ? null
+            : nextMaxStartedOver + 1;
+
         return {
           ...prev,
           lastSeq: ball.seq,
@@ -92,11 +104,8 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
           scoreboard: {
             ...prev.scoreboard,
             ...ball.scoreboard,
-            maxStartedOver: Math.max(prev.scoreboard?.maxStartedOver || 0, ball.over || 0),
-            nextPredictableOver:
-              ball.scoreboard.status === 'completed'
-                ? null
-                : Math.min(prev.oversPerInnings || 20, (ball.over || 1) + 1),
+            maxStartedOver: nextMaxStartedOver,
+            nextPredictableOver,
           },
         };
       });
@@ -243,7 +252,7 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
       try {
         const [matchData, ballsData, lbData, chatData] = await Promise.all([
           apiRequest(`/api/matches/${matchId}`),
-          apiRequest(`/api/matches/${matchId}/balls?since=0`),
+          apiRequest(`/api/matches/${matchId}/balls?since=0&tail=150`),
           apiRequest(`/api/matches/${matchId}/leaderboard`),
           apiRequest(`/api/matches/${matchId}/chat?limit=60`),
         ]);
@@ -298,6 +307,13 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
     connectSocket();
   }, [connectSocket]);
 
+  const retryAll = useCallback(async () => {
+    await Promise.all([refreshMatch(), refreshLeaderboard(), refreshChat()]);
+    if (connectionStatus === 'offline' || connectionStatus === 'reconnecting') {
+      forceReconnect();
+    }
+  }, [connectionStatus, forceReconnect, refreshChat, refreshLeaderboard, refreshMatch]);
+
   return (
     <MatchSocketContext.Provider
       value={{
@@ -314,7 +330,7 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
         lastOverScoredToast,
         initialLoading,
         apiError,
-        refreshMatch,
+        refreshMatch: retryAll,
         refreshLeaderboard,
         refreshChat,
         forceReconnect,

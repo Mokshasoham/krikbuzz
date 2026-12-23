@@ -35,7 +35,13 @@ export const env = {
   demoCycleCooldownMs: parseIntBounded(process.env.DEMO_CYCLE_COOLDOWN_MS, 9000, 0, 60000),
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-  geminiTimeoutMs: parseIntBounded(process.env.GEMINI_TIMEOUT_MS, 10000, 1000, 30000),
+  geminiTimeoutMs: parseIntBounded(process.env.GEMINI_TIMEOUT_MS, 8000, 1000, 30000),
+  geminiCommentaryMinIntervalMs: parseIntBounded(
+    process.env.GEMINI_COMMENTARY_MIN_INTERVAL_MS,
+    5000,
+    0,
+    60000
+  ),
   moderationFailClosed: process.env.MODERATION_FAIL_CLOSED === 'true',
 };
 

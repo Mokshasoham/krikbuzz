@@ -113,6 +113,7 @@ export async function processAsyncBallCommentary(ballDoc) {
       {
         $set: {
           commentary,
+          commentarySource: source === 'gemini' ? 'gemini' : 'grounded-fallback',
           commentaryStatus: 'generated',
         },
       }

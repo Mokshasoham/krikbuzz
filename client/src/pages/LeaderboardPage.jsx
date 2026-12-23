@@ -1,11 +1,11 @@
 import { Trophy } from 'lucide-react';
 import { Layout } from '../components/Layout.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
-import { Card, SectionTitle } from '../components/UI.jsx';
+import { Card, ErrorBanner, LoadingSpinner, SectionTitle } from '../components/UI.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 
 export default function LeaderboardPage() {
-  const { leaderboard, match } = useMatchSocket();
+  const { leaderboard, match, initialLoading, apiError, refreshMatch } = useMatchSocket();
 
   return (
     <Layout>
@@ -22,6 +22,10 @@ export default function LeaderboardPage() {
           </p>
         </div>
 
+        <ErrorBanner message={apiError} onRetry={refreshMatch} />
+        {initialLoading && !match ? (
+          <LoadingSpinner label="Loading leaderboard..." />
+        ) : (
         <div className="grid gap-5 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <LeaderboardPanel limit={50} />
@@ -52,6 +56,7 @@ export default function LeaderboardPage() {
             </Card>
           </div>
         </div>
+        )}
       </div>
     </Layout>
   );

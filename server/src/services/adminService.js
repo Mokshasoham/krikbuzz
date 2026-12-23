@@ -5,7 +5,7 @@ import { Prediction } from '../models/Prediction.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/errors.js';
 import { wsHub } from '../ws/wsServer.js';
-import { isGeminiConfigured } from './geminiService.js';
+import { getGeminiDiagnostics } from './geminiService.js';
 import { getMatchById } from './matchService.js';
 import { simulatorManager } from './simulatorService.js';
 
@@ -41,9 +41,7 @@ export async function getAdminOverview(matchId = 'demo') {
   return {
     simulator: simulatorManager.getStatus(matchId),
     websocket: wsHub.getStats(),
-    ai: {
-      geminiConfigured: isGeminiConfigured(),
-    },
+    ai: getGeminiDiagnostics(),
     match: matchSnapshot,
     counts: {
       users: totalUsers,

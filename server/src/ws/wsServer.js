@@ -24,6 +24,7 @@ export function serializeBallMessage(ball) {
     bowler: ball.bowler,
     dismissedPlayer: ball.dismissedPlayer ?? null,
     commentary: ball.commentary ?? null,
+    commentarySource: ball.commentarySource ?? null,
     badge: formatBallBadge(ball),
     scoreboard: ball.scoreboard ?? null,
     createdAt: ball.createdAt,

@@ -18,6 +18,15 @@ import { Card, ErrorBanner, LoadingSpinner, SectionTitle } from '../components/U
 import { apiRequest } from '../lib/api.js';
 import { formatClockTime, getBallBadgeTone, getBallOverLabel } from '../lib/format.js';
 
+function getAdminBallBadge(ball) {
+  if (ball.wicket) return 'W';
+  if (ball.extraType === 'wide') return ball.extras > 1 ? `${ball.extras}Wd` : 'Wd';
+  if (ball.extraType === 'no-ball') return ball.runs > 0 ? `${ball.runs + ball.extras}Nb` : 'Nb';
+  if (ball.extraType === 'bye') return `${ball.extras}B`;
+  if (ball.extraType === 'leg-bye') return `${ball.extras}Lb`;
+  return String(ball.runs ?? 0);
+}
+
 export default function AdminDashboardPage() {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -257,7 +266,7 @@ export default function AdminDashboardPage() {
                                   ball
                                 )}`}
                               >
-                                {ball.wicket ? 'W' : ball.extraType ? ball.extraType.slice(0, 2).toUpperCase() : ball.runs}
+                                {getAdminBallBadge(ball)}
                               </span>
                             </td>
                             <td className="py-2 px-2 text-slate-200 whitespace-nowrap">

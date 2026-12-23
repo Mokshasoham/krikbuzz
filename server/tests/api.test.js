@@ -452,4 +452,88 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     assert.equal(refuseRes.status, 200);
     assert.equal(refuseRes.body.refused, true);
   });
+
+  it('validates simulate actions, CORS errors, boolean prediction inputs, and exact cricket extras math', async () => {
+    // 1. Invalid simulate action returns 400; unknown match returns 404 (no bogus match created)
+    const badAction = await request
+      .post('/api/matches/demo/simulate')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ action: 'invalid' });
+    assert.equal(badAction.status, 400);
+
+    const unknownMatch = await request
+      .post('/api/matches/nonexistent-match/simulate')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ action: 'start' });
+    assert.equal(unknownMatch.status, 404);
+
+    // 2. Boolean innings/over values rejected with 400
+    const boolPred = await request
+      .post('/api/matches/demo/predictions')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ innings: true, over: true, bucket: '0-5' });
+    assert.equal(boolPred.status, 400);
+
+    // 3. Disallowed CORS origin returns 403 instead of 500
+    const corsDenied = await request
+      .get('/api/health')
+      .set('Origin', 'https://evil.example.com');
+    assert.equal(corsDenied.status, 403);
+
+    // 4. Deterministic cricket scoring math across legal balls + wide + no-ball + bye + leg-bye + run-out
+    const syntheticBalls = [
+      { seq: 1, innings: 1, over: 1, ball: 1, runs: 4, extras: 0, extraType: null, isLegal: true, wicket: false, batter: 'A', bowler: 'X' },
+      { seq: 2, innings: 1, over: 1, ball: 2, runs: 0, extras: 1, extraType: 'wide', isLegal: false, wicket: false, batter: 'A', bowler: 'X' },
+      { seq: 3, innings: 1, over: 1, ball: 2, runs: 6, extras: 1, extraType: 'no-ball', isLegal: false, wicket: false, batter: 'A', bowler: 'X' },
+      { seq: 4, innings: 1, over: 1, ball: 2, runs: 0, extras: 2, extraType: 'bye', isLegal: true, wicket: false, batter: 'A', bowler: 'X' },
+      { seq: 5, innings: 1, over: 1, ball: 3, runs: 0, extras: 1, extraType: 'leg-bye', isLegal: true, wicket: false, batter: 'A', bowler: 'X' },
+      { seq: 6, innings: 1, over: 1, ball: 4, runs: 0, extras: 0, extraType: null, isLegal: true, wicket: true, wicketType: 'run-out', dismissedPlayer: 'A', batter: 'A', bowler: 'X' },
+      { seq: 7, innings: 1, over: 1, ball: 5, runs: 1, extras: 0, extraType: null, isLegal: true, wicket: false, batter: 'B', bowler: 'X' },
+      { seq: 8, innings: 1, over: 1, ball: 6, runs: 0, extras: 0, extraType: null, isLegal: true, wicket: true, wicketType: 'bowled', dismissedPlayer: 'B', batter: 'B', bowler: 'X' },
+    ];
+    const mockMatch = {
+      innings: 1,
+      cycle: 1,
+      status: 'live',
+      oversPerInnings: 20,
+      teams: { teamA: { name: 'India', shortName: 'IND' }, teamB: { name: 'Australia', shortName: 'AUS' } },
+    };
+    const stats = computeMatchStatsFromBalls(syntheticBalls, mockMatch);
+    assert.equal(stats.runs, 16); // 4 + 1 + 7 + 2 + 1 + 0 + 1 + 0
+    assert.equal(stats.extras, 5); // 1 + 1 + 2 + 1
+    assert.equal(stats.wickets, 2);
+    assert.equal(stats.overs, '1.0');
+    assert.equal(stats.runRate, 16);
+    assert.deepEqual(stats.boundaries, { fours: 1, sixes: 1 });
+    assert.equal(stats.inningsSummary[1].bowling[0].wickets, 1); // run-out not credited to bowler
+    assert.equal(stats.inningsSummary[1].bowling[0].runsConceded, 13); // 16 total - bye (2) - leg-bye (1) = 13
+    assert.equal(stats.inningsSummary[1].batting[0].balls, 5); // excludes wide
+    assert.equal(stats.inningsSummary[1].batting[0].runs, 10); // 4 + 6 off no-ball
+
+    // 5. Over 20 started => nextPredictableOver is null (never returns locked over 20)
+    const over20Stats = computeMatchStatsFromBalls(
+      [{ seq: 1, innings: 1, over: 20, ball: 1, runs: 1, extras: 0, extraType: null, isLegal: true, wicket: false, batter: 'A', bowler: 'X' }],
+      mockMatch
+    );
+    assert.equal(over20Stats.nextPredictableOver, null);
+
+    // 6. Live WS ball scoreboard includes boundaries matching REST snapshot
+    const stepBall = await simulatorManager.step('demo');
+    assert.ok(stepBall.scoreboard?.boundaries);
+    const matchAfter = (await request.get('/api/matches/demo')).body.match;
+    assert.deepEqual(stepBall.scoreboard.boundaries, matchAfter.scoreboard.boundaries);
+
+    // 7. Optional `tail` query returns newest N balls ascending; secret-free AI status works
+    const tailRes = await request.get('/api/matches/demo/balls?since=0&tail=2');
+    assert.equal(tailRes.status, 200);
+    assert.equal(tailRes.body.balls.length, 2);
+    assert.ok(tailRes.body.balls[1].seq > tailRes.body.balls[0].seq);
+    assert.equal(tailRes.body.balls[1].seq, stepBall.seq);
+
+    const aiStatus = await request.get('/api/ai/status');
+    assert.equal(aiStatus.status, 200);
+    assert.equal(typeof aiStatus.body.geminiConfigured, 'boolean');
+    assert.equal(typeof aiStatus.body.status, 'string');
+    assert.equal(aiStatus.body.apiKey, undefined);
+  });
 });

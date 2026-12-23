@@ -4,11 +4,11 @@ import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
 import { PredictionPanel } from '../components/PredictionPanel.jsx';
 import { RunRateChart } from '../components/RunRateChart.jsx';
 import { ScoreboardCard } from '../components/ScoreboardCard.jsx';
-import { Card, SectionTitle } from '../components/UI.jsx';
+import { Card, ErrorBanner, LoadingSpinner, SectionTitle } from '../components/UI.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 
 export default function PredictionsPage() {
-  const { match, lastScoreFlashAt } = useMatchSocket();
+  const { match, lastScoreFlashAt, initialLoading, apiError, refreshMatch } = useMatchSocket();
 
   return (
     <Layout>
@@ -22,7 +22,12 @@ export default function PredictionsPage() {
           </h1>
         </div>
 
-        {match && <ScoreboardCard match={match} lastScoreFlashAt={lastScoreFlashAt} />}
+        <ErrorBanner message={apiError} onRetry={refreshMatch} />
+        {initialLoading && !match ? (
+          <LoadingSpinner label="Loading match predictions..." />
+        ) : (
+          <>
+            {match && <ScoreboardCard match={match} lastScoreFlashAt={lastScoreFlashAt} />}
 
         <div className="grid gap-5 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-6">
@@ -67,6 +72,8 @@ export default function PredictionsPage() {
             <LeaderboardPanel limit={10} />
           </div>
         </div>
+          </>
+        )}
       </div>
     </Layout>
   );

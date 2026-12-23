@@ -386,13 +386,16 @@ class MatchSimulatorManager {
       st.innings2Overs = oversStr;
     }
 
-    // Rotate strike and handle wickets / next bowler
+    // Rotate strike and handle wickets / next bowler (including odd byes/leg-byes)
+    const shouldRotateForRuns =
+      outcome.runs % 2 === 1 ||
+      ((outcome.extraType === 'bye' || outcome.extraType === 'leg-bye') && outcome.extras % 2 === 1);
     if (outcome.wicket) {
       if (st.nextBatterIdx < battingTeam.batters.length) {
         st.strikerIdx = st.nextBatterIdx;
         st.nextBatterIdx += 1;
       }
-    } else if (outcome.runs % 2 === 1) {
+    } else if (shouldRotateForRuns) {
       const tmp = st.strikerIdx;
       st.strikerIdx = st.nonStrikerIdx;
       st.nonStrikerIdx = tmp;
@@ -464,6 +467,16 @@ class MatchSimulatorManager {
       extraType: outcome.extraType,
     });
 
+    // Count boundaries in the active cycle so live WS scoreboard updates match REST
+    const [priorFours, priorSixes] = await Promise.all([
+      Ball.countDocuments({ matchId, cycle, runs: 4 }),
+      Ball.countDocuments({ matchId, cycle, runs: 6 }),
+    ]);
+    const boundaries = {
+      fours: priorFours + (outcome.runs === 4 ? 1 : 0),
+      sixes: priorSixes + (outcome.runs === 6 ? 1 : 0),
+    };
+
     const scoreboard = {
       innings: currentInnings,
       cycle,
@@ -483,6 +496,7 @@ class MatchSimulatorManager {
       remainingRuns: remainingRunsAfter,
       remainingBalls: remainingBallsAfter,
       requiredRunRate: requiredRunRateAfter,
+      boundaries,
       lastSix,
     };
 

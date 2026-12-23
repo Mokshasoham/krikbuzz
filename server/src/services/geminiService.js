@@ -5,10 +5,32 @@ import { logger } from '../utils/logger.js';
 let geminiClient = null;
 let overrideProvider = null; // Allows automated tests to inject deterministic stubs if needed
 
+// Secret-free runtime diagnostics & circuit breaker state
+const diagnostics = {
+  callsAttempted: 0,
+  callsSucceeded: 0,
+  callsFailed: 0,
+  lastSuccessAt: null,
+  lastErrorAt: null,
+  lastErrorCode: null,
+  lastErrorStatus: null,
+  lastErrorMessage: null,
+  consecutiveFailures: 0,
+  circuitOpenUntil: 0,
+  commentaryInFlight: false,
+  lastCommentaryCallAt: 0,
+};
+
 function getClient() {
-  if (!env.geminiApiKey) return null;
+  if (!isGeminiConfigured()) return null;
   if (!geminiClient) {
-    geminiClient = new GoogleGenAI({ apiKey: env.geminiApiKey });
+    geminiClient = new GoogleGenAI({
+      apiKey: env.geminiApiKey.trim(),
+      httpOptions: {
+        timeout: env.geminiTimeoutMs,
+        retryOptions: { attempts: 1 },
+      },
+    });
   }
   return geminiClient;
 }
@@ -18,26 +40,133 @@ export function setGeminiTestOverride(override) {
 }
 
 export function isGeminiConfigured() {
-  return Boolean(env.geminiApiKey && !env.geminiApiKey.startsWith('replace-with-'));
+  const key = (env.geminiApiKey || '').trim();
+  return Boolean(key && !key.startsWith('replace-with-'));
 }
 
-async function runWithTimeout(promiseFactory, timeoutMs = env.geminiTimeoutMs) {
-  let timer;
-  try {
-    return await Promise.race([
-      promiseFactory(),
-      new Promise((_, reject) => {
-        timer = setTimeout(() => {
-          reject(new Error(`Gemini request timed out after ${timeoutMs}ms`));
-        }, timeoutMs);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
+export function getGeminiDiagnostics() {
+  const now = Date.now();
+  const circuitOpen = diagnostics.circuitOpenUntil > now;
+  return {
+    geminiConfigured: isGeminiConfigured(),
+    model: env.geminiModel,
+    status: !isGeminiConfigured()
+      ? 'not_configured'
+      : circuitOpen
+      ? 'circuit_open'
+      : diagnostics.callsSucceeded > 0
+      ? 'healthy'
+      : diagnostics.callsFailed > 0
+      ? 'degraded'
+      : 'idle',
+    circuitOpen,
+    circuitRetryInSec: circuitOpen ? Math.ceil((diagnostics.circuitOpenUntil - now) / 1000) : 0,
+    callsAttempted: diagnostics.callsAttempted,
+    callsSucceeded: diagnostics.callsSucceeded,
+    callsFailed: diagnostics.callsFailed,
+    consecutiveFailures: diagnostics.consecutiveFailures,
+    lastSuccessAt: diagnostics.lastSuccessAt,
+    lastErrorAt: diagnostics.lastErrorAt,
+    lastErrorCode: diagnostics.lastErrorCode,
+    lastErrorStatus: diagnostics.lastErrorStatus,
+    lastErrorMessage: diagnostics.lastErrorMessage,
+    commentaryMinIntervalMs: env.geminiCommentaryMinIntervalMs,
+  };
+}
+
+function sanitizeErrorMessage(raw) {
+  return String(raw || 'Unknown Gemini error')
+    .replace(/AIza[0-9A-Za-z_-]+/g, '[REDACTED_KEY]')
+    .replace(/Bearer\s+[0-9A-Za-z._-]+/gi, 'Bearer [REDACTED]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 180);
+}
+
+function classifyGeminiError(err) {
+  const status = err?.status || err?.statusCode || err?.response?.status || null;
+  const msg = String(err?.message || '');
+  const lower = msg.toLowerCase();
+
+  let code = 'GEMINI_ERROR';
+  let cooldownMs = 0;
+
+  if (err?.code === 'GEMINI_NOT_CONFIGURED') {
+    code = 'NOT_CONFIGURED';
+  } else if (status === 401 || status === 403 || /api[_\s-]?key|unauthorized|permission/.test(lower)) {
+    code = 'INVALID_API_KEY';
+    cooldownMs = 120_000;
+  } else if (status === 404 || /not found|model.*not.*found/.test(lower)) {
+    code = 'MODEL_NOT_FOUND';
+    cooldownMs = 120_000;
+  } else if (status === 429 || /rate[_\s-]?limit|resource[_\s-]?exhausted|quota/.test(lower)) {
+    code = /quota/.test(lower) ? 'QUOTA_EXHAUSTED' : 'RATE_LIMITED';
+    cooldownMs = 60_000;
+  } else if (status === 400 || /invalid[_\s-]?argument/.test(lower)) {
+    code = 'BAD_REQUEST';
+  } else if (/timeout|timed out|aborted|deadline/.test(lower)) {
+    code = 'TIMEOUT';
+    if (diagnostics.consecutiveFailures >= 1) cooldownMs = 30_000;
+  } else if (/empty text/.test(lower)) {
+    code = 'EMPTY_RESPONSE';
+  } else if (status && status >= 500) {
+    code = 'UPSTREAM_5XX';
+    if (diagnostics.consecutiveFailures >= 1) cooldownMs = 30_000;
+  } else if (/fetch failed|enotfound|econnreset|network/.test(lower)) {
+    code = 'NETWORK_ERROR';
+    if (diagnostics.consecutiveFailures >= 1) cooldownMs = 30_000;
   }
+
+  return {
+    code,
+    status,
+    message: sanitizeErrorMessage(msg),
+    cooldownMs,
+  };
 }
 
-async function callGeminiText({ systemInstruction, input, maxOutputTokens = 200, jsonSchema = null }) {
+function recordGeminiSuccess() {
+  diagnostics.callsSucceeded += 1;
+  diagnostics.consecutiveFailures = 0;
+  diagnostics.circuitOpenUntil = 0;
+  diagnostics.lastSuccessAt = new Date().toISOString();
+}
+
+function recordGeminiFailure(err) {
+  const info = classifyGeminiError(err);
+  diagnostics.callsFailed += 1;
+  diagnostics.consecutiveFailures += 1;
+  diagnostics.lastErrorAt = new Date().toISOString();
+  diagnostics.lastErrorCode = info.code;
+  diagnostics.lastErrorStatus = info.status;
+  diagnostics.lastErrorMessage = info.message;
+
+  if (info.cooldownMs > 0) {
+    diagnostics.circuitOpenUntil = Math.max(
+      diagnostics.circuitOpenUntil,
+      Date.now() + info.cooldownMs
+    );
+    logger.warn('ai.circuit_opened', {
+      code: info.code,
+      status: info.status,
+      cooldownMs: info.cooldownMs,
+      model: env.geminiModel,
+    });
+  }
+  return info;
+}
+
+function isCircuitOpen() {
+  return diagnostics.circuitOpenUntil > Date.now();
+}
+
+async function callGeminiText({
+  systemInstruction,
+  input,
+  maxOutputTokens = 256,
+  jsonSchema = null,
+  timeoutMs = env.geminiTimeoutMs,
+}) {
   const client = getClient();
   if (!client) {
     const err = new Error('GEMINI_API_KEY is not configured');
@@ -45,14 +174,29 @@ async function callGeminiText({ systemInstruction, input, maxOutputTokens = 200,
     throw err;
   }
 
+  if (isCircuitOpen()) {
+    const err = new Error(
+      `Gemini circuit breaker open (${diagnostics.lastErrorCode || 'COOLDOWN'})`
+    );
+    err.code = 'GEMINI_CIRCUIT_OPEN';
+    throw err;
+  }
+
+  const effectiveTimeout = Math.min(timeoutMs, env.geminiTimeoutMs);
+  const generationConfig = {
+    max_output_tokens: maxOutputTokens,
+  };
+  // Fast Flash-Lite models support minimal thinking for ultra-low latency
+  if (/flash-lite/i.test(env.geminiModel)) {
+    generationConfig.thinking_level = 'minimal';
+  }
+
   const params = {
     model: env.geminiModel,
     system_instruction: systemInstruction,
     input,
     store: false,
-    generation_config: {
-      max_output_tokens: maxOutputTokens,
-    },
+    generation_config: generationConfig,
   };
 
   if (jsonSchema) {
@@ -63,12 +207,32 @@ async function callGeminiText({ systemInstruction, input, maxOutputTokens = 200,
     };
   }
 
-  const interaction = await runWithTimeout(() => client.interactions.create(params));
-  const text = interaction?.output_text;
-  if (!text || typeof text !== 'string') {
-    throw new Error('Gemini returned an empty text response');
+  diagnostics.callsAttempted += 1;
+
+  try {
+    let timer;
+    const interaction = await Promise.race([
+      client.interactions.create(params, {
+        timeout_ms: effectiveTimeout,
+        retries: { strategy: 'none' },
+      }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Gemini request timed out after ${effectiveTimeout}ms`));
+        }, effectiveTimeout + 500);
+      }),
+    ]).finally(() => clearTimeout(timer));
+
+    const text = interaction?.output_text;
+    if (!text || typeof text !== 'string') {
+      throw new Error('Gemini returned an empty text response');
+    }
+    recordGeminiSuccess();
+    return text.trim();
+  } catch (err) {
+    recordGeminiFailure(err);
+    throw err;
   }
-  return text.trim();
 }
 
 // Local baseline safety filter used when Gemini is not configured or unavailable.
@@ -109,10 +273,10 @@ export async function moderateChatText(text) {
     return overrideProvider.moderate(text);
   }
 
-  if (!isGeminiConfigured()) {
+  if (!isGeminiConfigured() || isCircuitOpen()) {
     return {
       ...evaluateLocalModeration(text),
-      apiError: null,
+      apiError: isCircuitOpen() ? diagnostics.lastErrorCode : null,
       fallbackUsed: true,
     };
   }
@@ -125,7 +289,8 @@ export async function moderateChatText(text) {
         'Allow normal excited cricket banter (e.g., "What a shot!", "Great bowling!", "Come on India!"). ' +
         'Respond strictly in JSON matching the schema.',
       input: `Evaluate this fan chat message:\n"""${text}"""`,
-      maxOutputTokens: 120,
+      maxOutputTokens: 384,
+      timeoutMs: 5000,
       jsonSchema: {
         type: 'object',
         properties: {
@@ -167,8 +332,8 @@ export async function moderateChatText(text) {
   } catch (err) {
     // Separate API failure path from policy rejection!
     logger.warn('ai.moderation_provider_error', {
-      message: err.message,
-      code: err.code || 'GEMINI_ERROR',
+      message: sanitizeErrorMessage(err.message),
+      code: diagnostics.lastErrorCode || err.code || 'GEMINI_ERROR',
     });
 
     if (env.moderationFailClosed) {
@@ -177,7 +342,7 @@ export async function moderateChatText(text) {
         provider: 'gemini',
         category: 'provider_error',
         reason: 'Moderation service is temporarily unavailable',
-        apiError: err.message,
+        apiError: sanitizeErrorMessage(err.message),
         fallbackUsed: false,
       };
     }
@@ -185,7 +350,7 @@ export async function moderateChatText(text) {
     const fallback = evaluateLocalModeration(text);
     return {
       ...fallback,
-      apiError: err.message,
+      apiError: sanitizeErrorMessage(err.message),
       fallbackUsed: true,
     };
   }
@@ -230,12 +395,21 @@ export async function generateBallCommentary(ball) {
     return overrideProvider.commentary(ball);
   }
 
-  if (!isGeminiConfigured()) {
+  // Pace commentary calls & enforce single-flight so continuous simulation never
+  // exhausts API quota or leaves balls stuck in `pending` state.
+  const now = Date.now();
+  const minGap = env.geminiCommentaryMinIntervalMs;
+  const throttled = minGap > 0 && now - diagnostics.lastCommentaryCallAt < minGap;
+
+  if (!isGeminiConfigured() || isCircuitOpen() || diagnostics.commentaryInFlight || throttled) {
     return {
       commentary: buildGroundedBallCommentary(ball),
       source: 'grounded-fallback',
     };
   }
+
+  diagnostics.commentaryInFlight = true;
+  diagnostics.lastCommentaryCallAt = now;
 
   const ballFacts = {
     innings: ball.innings,
@@ -255,47 +429,36 @@ export async function generateBallCommentary(ball) {
       : null,
   };
 
-  let lastError = null;
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
-    try {
-      const line = await callGeminiText({
-        systemInstruction:
-          'You are a concise cricket commentator. Write EXACTLY one short sentence (max 20 words) ' +
-          'describing ONLY the single ball provided in JSON. Never invent player statistics, career records, ' +
-          'bowling speeds, shot directions, pitch conditions, crowd events, or prior deliveries.',
-        input: JSON.stringify(ballFacts),
-        maxOutputTokens: 70,
-      });
+  try {
+    const line = await callGeminiText({
+      systemInstruction:
+        'You are a concise cricket commentator. Write EXACTLY one short sentence (max 20 words) ' +
+        'describing ONLY the single ball provided in JSON. Never invent player statistics, career records, ' +
+        'bowling speeds, shot directions, pitch conditions, crowd events, or prior deliveries.',
+      input: JSON.stringify(ballFacts),
+      maxOutputTokens: 256,
+      timeoutMs: 6000,
+    });
 
-      const cleaned = line.replace(/\s+/g, ' ').replace(/^["']|["']$/g, '').trim();
-      if (cleaned.length > 0) {
-        return { commentary: cleaned, source: 'gemini' };
-      }
-      throw new Error('Empty commentary string');
-    } catch (err) {
-      lastError = err;
-      logger.warn('ai.commentary_attempt_failed', {
-        matchId: ball.matchId,
-        seq: ball.seq,
-        attempt,
-        message: err.message,
-      });
-      if (attempt < 2) {
-        await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
-      }
+    const cleaned = line.replace(/\s+/g, ' ').replace(/^["']|["']$/g, '').trim();
+    if (cleaned.length > 0) {
+      return { commentary: cleaned, source: 'gemini' };
     }
+    throw new Error('Empty commentary string');
+  } catch (err) {
+    logger.warn('ai.commentary_fallback_used', {
+      matchId: ball.matchId,
+      seq: ball.seq,
+      code: diagnostics.lastErrorCode || err.code || 'GEMINI_ERROR',
+      error: sanitizeErrorMessage(err.message),
+    });
+    return {
+      commentary: buildGroundedBallCommentary(ball),
+      source: 'grounded-fallback',
+    };
+  } finally {
+    diagnostics.commentaryInFlight = false;
   }
-
-  logger.warn('ai.commentary_fallback_used', {
-    matchId: ball.matchId,
-    seq: ball.seq,
-    error: lastError?.message,
-  });
-
-  return {
-    commentary: buildGroundedBallCommentary(ball),
-    source: 'grounded-fallback',
-  };
 }
 
 /**
@@ -306,11 +469,11 @@ export async function generateGroundedAnswer({ question, groundedFacts }) {
     return overrideProvider.ask({ question, groundedFacts });
   }
 
-  if (isGeminiConfigured()) {
+  if (isGeminiConfigured() && !isCircuitOpen()) {
     try {
       const rawJson = await callGeminiText({
         systemInstruction:
-          'You are Krikbuzz Live\'s strictly grounded match stats assistant. ' +
+          "You are Krikbuzz Live's strictly grounded match stats assistant. " +
           'You are given VERIFIED_MATCH_DATA calculated from MongoDB by the backend. ' +
           'Rules:\n' +
           '1. Answer ONLY using facts, numbers, and names present in VERIFIED_MATCH_DATA.\n' +
@@ -319,7 +482,8 @@ export async function generateGroundedAnswer({ question, groundedFacts }) {
           'that you can only answer questions supported by the stored live match data.\n' +
           '4. Keep answers concise (1-3 sentences) and cite exact figures from VERIFIED_MATCH_DATA.',
         input: `VERIFIED_MATCH_DATA:\n${JSON.stringify(groundedFacts)}\n\nQUESTION:\n${question}`,
-        maxOutputTokens: 250,
+        maxOutputTokens: 768,
+        timeoutMs: 7000,
         jsonSchema: {
           type: 'object',
           properties: {
@@ -339,7 +503,10 @@ export async function generateGroundedAnswer({ question, groundedFacts }) {
         };
       }
     } catch (err) {
-      logger.warn('ai.ask_provider_error', { message: err.message });
+      logger.warn('ai.ask_provider_error', {
+        code: diagnostics.lastErrorCode || err.code || 'GEMINI_ERROR',
+        message: sanitizeErrorMessage(err.message),
+      });
     }
   }
 
@@ -349,8 +516,6 @@ export async function generateGroundedAnswer({ question, groundedFacts }) {
 
 export function buildDeterministicGroundedAnswer(question, facts) {
   const q = question.toLowerCase();
-
-  // Check if no deliveries have been recorded yet
   const noData = facts.totalDeliveries === 0;
 
   if (

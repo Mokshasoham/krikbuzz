@@ -67,9 +67,15 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
 
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px]">
                     {ball.commentary && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${
+                          ball.commentarySource === 'gemini'
+                            ? 'border-emerald-500/25 bg-emerald-500/12 text-emerald-300'
+                            : 'border-slate-700 bg-slate-800/80 text-slate-300'
+                        }`}
+                      >
                         <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-                        AI Commentary
+                        {ball.commentarySource === 'gemini' ? 'Gemini AI' : 'Live Commentary'}
                       </span>
                     )}
                     {ball.extraType && (

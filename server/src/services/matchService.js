@@ -159,7 +159,7 @@ export async function getMatchById(matchId, isSimulatorRunningFn) {
   return snap;
 }
 
-export async function getBallsSince(matchId, rawSince = '0') {
+export async function getBallsSince(matchId, rawSince = '0', rawTail = null) {
   const matchExists = await Match.exists({ matchId });
   if (!matchExists) {
     throw new AppError(`Match '${matchId}' not found`, 404, 'MATCH_NOT_FOUND');
@@ -171,6 +171,23 @@ export async function getBallsSince(matchId, rawSince = '0') {
       throw new AppError('Query parameter `since` must be a non-negative integer', 400, 'INVALID_SINCE');
     }
     since = Number.parseInt(String(rawSince), 10);
+  }
+
+  // Optional `tail` parameter lets UI hydration fetch only the latest N balls
+  // while keeping `?since=<seq>` (without `tail`) 100% contract-compliant.
+  if (rawTail !== undefined && rawTail !== null && rawTail !== '') {
+    if (!/^\d+$/.test(String(rawTail))) {
+      throw new AppError('Query parameter `tail` must be a positive integer', 400, 'INVALID_TAIL');
+    }
+    const tail = Math.min(Math.max(Number.parseInt(String(rawTail), 10), 1), 500);
+    const newest = await Ball.find({
+      matchId,
+      seq: { $gt: since },
+    })
+      .sort({ seq: -1 })
+      .limit(tail)
+      .lean();
+    return newest.reverse();
   }
 
   const balls = await Ball.find({

@@ -11,14 +11,24 @@ import { logger } from '../utils/logger.js';
 import { wsHub } from '../ws/wsServer.js';
 import { getLeaderboard } from './leaderboardService.js';
 
+function parseStrictInteger(value) {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? value : Number.NaN;
+  }
+  if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
+    return Number.parseInt(value.trim(), 10);
+  }
+  return Number.NaN;
+}
+
 export async function createPrediction({ userId, matchId, innings, over, bucket }) {
   const match = await Match.findOne({ matchId });
   if (!match) {
     throw new AppError(`Match '${matchId}' not found`, 404, 'MATCH_NOT_FOUND');
   }
 
-  const parsedInnings = Number(innings);
-  const parsedOver = Number(over);
+  const parsedInnings = parseStrictInteger(innings);
+  const parsedOver = parseStrictInteger(over);
   const cleanBucket = typeof bucket === 'string' ? bucket.trim() : '';
 
   if (!Number.isInteger(parsedInnings) || (parsedInnings !== 1 && parsedInnings !== 2)) {

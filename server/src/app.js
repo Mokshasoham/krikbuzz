@@ -7,6 +7,7 @@ import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import matchRoutes from './routes/matchRoutes.js';
+import { AppError } from './utils/errors.js';
 import { logger } from './utils/logger.js';
 
 export function createApp() {
@@ -24,7 +25,7 @@ export function createApp() {
         if (env.clientOrigins.includes('*') || env.clientOrigins.includes(normalized)) {
           return callback(null, true);
         }
-        return callback(new Error(`CORS origin not allowed: ${origin}`));
+        return callback(new AppError(`CORS origin not allowed: ${origin}`, 403, 'CORS_DENIED'));
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

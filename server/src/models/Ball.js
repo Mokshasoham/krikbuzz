@@ -73,6 +73,11 @@ const ballSchema = new mongoose.Schema(
     bowler: { type: String, required: true },
     dismissedPlayer: { type: String, default: null },
     commentary: { type: String, default: null },
+    commentarySource: {
+      type: String,
+      enum: [null, 'gemini', 'grounded-fallback'],
+      default: null,
+    },
     commentaryStatus: {
       type: String,
       enum: ['pending', 'generated', 'failed'],

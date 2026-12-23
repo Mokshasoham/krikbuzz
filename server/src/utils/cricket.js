@@ -282,9 +282,11 @@ export function computeMatchStatsFromBalls(balls, match) {
     active.completedOvers >= maxStartedOver &&
     active.legalBallsInOver === 0;
   const nextPredictableOver =
-    match?.status === 'completed'
+    match?.status === 'completed' || maxStartedOver >= oversLimit
       ? null
-      : Math.min(oversLimit, maxStartedOver === 0 ? 1 : maxStartedOver + 1);
+      : maxStartedOver === 0
+      ? 1
+      : maxStartedOver + 1;
 
   return {
     innings: currentInningsNum,

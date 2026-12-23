@@ -12,6 +12,7 @@ import {
 import { Link } from 'react-router-dom';
 import { ConnectionBadge } from '../components/ConnectionBadge.jsx';
 import { ScoreboardCard } from '../components/ScoreboardCard.jsx';
+import { ErrorBanner } from '../components/UI.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 
@@ -43,7 +44,7 @@ const FEATURES = [
 ];
 
 export default function LandingPage() {
-  const { match, lastSeq, lastScoreFlashAt } = useMatchSocket();
+  const { match, lastSeq, lastScoreFlashAt, apiError, refreshMatch } = useMatchSocket();
   const { isAuthenticated } = useAuth();
 
   return (
@@ -152,6 +153,10 @@ export default function LandingPage() {
                 <p className="text-center text-xs text-slate-500">
                   Live feed streaming from <code className="text-emerald-400">/ws?matchId=demo</code>
                 </p>
+              </div>
+            ) : apiError ? (
+              <div className="rounded-2xl border border-slate-800 bg-[#0b1220]/80 p-6">
+                <ErrorBanner message={apiError} onRetry={refreshMatch} />
               </div>
             ) : (
               <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-800 bg-[#0b1220]/80 text-sm text-slate-400">

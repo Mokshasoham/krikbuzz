@@ -20,7 +20,7 @@ async function main() {
 
   let baselineSeq = 0;
   try {
-    const res = await fetch(`${apiBase}/api/matches/${matchId}/balls?since=0`);
+    const res = await fetch(`${apiBase}/api/matches/${matchId}/balls?since=0&tail=1`);
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.balls) && data.balls.length > 0) {
@@ -48,11 +48,12 @@ async function main() {
           duplicates: 0,
           outOfOrder: 0,
           lastSeq: baselineSeq,
+          synced: false,
           latenciesMs: [],
         };
         clients.push(state);
 
-        ws.on('open', () => resolve());
+        ws.on('open', () => {});
         ws.on('error', (err) => {
           errors += 1;
           reject(new Error(`Client #${idx} failed to connect: ${err.message}`));
@@ -64,7 +65,15 @@ async function main() {
           } catch {
             return;
           }
+          if (msg.type === 'sync_complete') {
+            state.synced = true;
+            resolve();
+            return;
+          }
           if (msg.type !== 'ball') return;
+
+          // Ignore replay balls <= baselineSeq when measuring pure live fan-out
+          if (msg.seq <= baselineSeq) return;
 
           const now = Date.now();
           if (msg.seq <= state.lastSeq) {
