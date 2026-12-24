@@ -13,10 +13,14 @@ export function ChatPanel({ tall = false }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null); // { status, message }
-  const bottomRef = useRef(null);
+  const scrollContainerRef = useRef(null);
 
+  // Scroll only inside the chat box (never yank the outer page viewport)
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const el = scrollContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages.length]);
 
   const handleSubmit = async (e) => {
@@ -51,9 +55,10 @@ export function ChatPanel({ tall = false }) {
       />
 
       <div
+        ref={scrollContainerRef}
         aria-live="polite"
-        className={`mt-4 flex-1 space-y-2.5 overflow-y-auto pr-1 ${
-          tall ? 'h-[480px]' : 'h-[320px]'
+        className={`mt-4 min-h-0 space-y-2.5 overflow-y-auto overscroll-contain pr-1 ${
+          tall ? 'h-[420px] max-h-[420px]' : 'h-[280px] max-h-[280px]'
         }`}
       >
         {messages.length === 0 ? (
@@ -98,7 +103,6 @@ export function ChatPanel({ tall = false }) {
             );
           })
         )}
-        <div ref={bottomRef} />
       </div>
 
       {error && (
