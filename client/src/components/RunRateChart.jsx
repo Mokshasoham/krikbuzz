@@ -19,69 +19,89 @@ export function RunRateChart({ match }) {
     <Card className="p-4 sm:p-5">
       <SectionTitle
         icon={BarChart3}
+        tone="cyan"
         title="Over-by-Over Runs & Run Rate"
-        subtitle={`Innings ${activeInnings} momentum chart`}
+        subtitle={`Innings ${activeInnings} scoring momentum`}
+        action={
+          overSummary.length > 0 ? (
+            <div className="flex items-center gap-3 font-mono text-[10px] text-zinc-400">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-sm bg-[#c6ff00]" />
+                Runs
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#00e5ff]" />
+                RPO
+              </span>
+            </div>
+          ) : null
+        }
       />
 
-      <div className="mt-4 h-[230px] w-full">
+      <div className="mt-4 h-[235px] w-full">
         {overSummary.length === 0 ? (
           <EmptyState
             icon={BarChart3}
             title="No completed overs yet"
-            description="Run progression bars and cumulative run rate will appear as deliveries accumulate."
+            description="Run progression bars and cumulative run rate will populate as deliveries accumulate."
           />
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={overSummary} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
+            <ComposedChart data={overSummary} margin={{ top: 8, right: 4, left: -22, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
               <XAxis
                 dataKey="over"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                axisLine={{ stroke: 'rgba(148,163,184,0.2)' }}
+                tick={{ fill: '#71717a', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
+                tickLine={false}
                 tickFormatter={(val) => `O${val}`}
               />
               <YAxis
                 yAxisId="left"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                tick={{ fill: '#71717a', fontSize: 10, fontFamily: 'JetBrains Mono' }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 yAxisId="right"
                 orientation="right"
-                tick={{ fill: '#38bdf8', fontSize: 11 }}
+                tick={{ fill: '#00e5ff', fontSize: 10, fontFamily: 'JetBrains Mono' }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
+                cursor={{ fill: 'rgba(255,255,255,0.03)' }}
                 contentStyle={{
-                  backgroundColor: '#0b1220',
-                  borderColor: 'rgba(148,163,184,0.25)',
-                  borderRadius: '0.75rem',
+                  backgroundColor: '#0b0d11',
+                  borderColor: 'rgba(255,255,255,0.14)',
+                  borderRadius: '0.625rem',
                   fontSize: '12px',
-                  color: '#f8fafc',
+                  fontFamily: 'JetBrains Mono',
+                  color: '#f4f4f5',
+                  boxShadow: '0 12px 32px rgba(0,0,0,0.65)',
                 }}
                 formatter={(value, name) => [
                   name === 'runs' ? `${value} runs` : `${value} RPO`,
                   name === 'runs' ? 'Over Runs' : 'Run Rate',
                 ]}
-                labelFormatter={(label) => `Over ${label}`}
+                labelFormatter={(label) => `OVER ${label}`}
               />
               <Bar
                 yAxisId="left"
                 dataKey="runs"
-                fill="#10b981"
-                radius={[6, 6, 0, 0]}
-                maxBarSize={28}
+                fill="#c6ff00"
+                fillOpacity={0.85}
+                radius={[4, 4, 0, 0]}
+                maxBarSize={24}
               />
               <Line
                 yAxisId="right"
                 type="monotone"
                 dataKey="runRate"
-                stroke="#38bdf8"
+                stroke="#00e5ff"
                 strokeWidth={2.2}
-                dot={{ r: 3, fill: '#38bdf8' }}
-                activeDot={{ r: 5 }}
+                dot={{ r: 2.5, fill: '#050506', stroke: '#00e5ff', strokeWidth: 2 }}
+                activeDot={{ r: 5, fill: '#00e5ff', stroke: '#050506', strokeWidth: 2 }}
               />
             </ComposedChart>
           </ResponsiveContainer>

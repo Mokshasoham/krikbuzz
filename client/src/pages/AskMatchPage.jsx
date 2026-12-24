@@ -1,78 +1,98 @@
 import { Database } from 'lucide-react';
 import { AskMatchPanel } from '../components/AskMatchPanel.jsx';
 import { Layout } from '../components/Layout.jsx';
+import { ScoreboardSkeleton } from '../components/MotionPrimitives.jsx';
 import { ScoreboardCard } from '../components/ScoreboardCard.jsx';
-import { Card, ErrorBanner, LoadingSpinner, SectionTitle } from '../components/UI.jsx';
+import { Card, ErrorBanner, SectionTitle } from '../components/UI.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 
 export default function AskMatchPage() {
-  const { match, lastScoreFlashAt, initialLoading, apiError, refreshMatch } = useMatchSocket();
+  const { match, currentCycleBalls, lastSeq, lastScoreFlashAt, initialLoading, apiError, refreshMatch } =
+    useMatchSocket();
 
   return (
     <Layout>
       <div className="space-y-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
+          <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-[#c6ff00] uppercase">
             Verified AI Assistant
           </p>
-          <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
+          <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
             Ask the Match
           </h1>
         </div>
 
         <ErrorBanner message={apiError} onRetry={refreshMatch} />
+
         {initialLoading && !match ? (
-          <LoadingSpinner label="Loading match assistant..." />
+          <ScoreboardSkeleton />
         ) : (
           <>
-            {match && <ScoreboardCard match={match} lastScoreFlashAt={lastScoreFlashAt} />}
+            {match && (
+              <ScoreboardCard
+                match={match}
+                lastScoreFlashAt={lastScoreFlashAt}
+                balls={currentCycleBalls}
+              />
+            )}
 
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <AskMatchPanel />
-          </div>
+            <div className="grid gap-5 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-8">
+                <AskMatchPanel />
+              </div>
 
-          <div className="space-y-4 lg:col-span-4">
-            <Card className="p-4 sm:p-5">
-              <SectionTitle icon={Database} title="Current Grounded Facts" />
-              <dl className="mt-3 space-y-2.5 text-xs">
-                <div className="flex justify-between border-b border-slate-800 pb-2">
-                  <dt className="text-slate-400">Stored Deliveries</dt>
-                  <dd className="font-mono font-semibold text-white tabular-nums">
-                    {match?.scoreboard?.totalDeliveries ?? 0}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-b border-slate-800 pb-2">
-                  <dt className="text-slate-400">Top Scorer</dt>
-                  <dd className="font-semibold text-emerald-300">
-                    {match?.topScorer
-                      ? `${match.topScorer.name} (${match.topScorer.runs})`
-                      : 'None yet'}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-b border-slate-800 pb-2">
-                  <dt className="text-slate-400">Top Bowler</dt>
-                  <dd className="font-semibold text-sky-300">
-                    {match?.topBowler
-                      ? `${match.topBowler.name} (${match.topBowler.wickets}w)`
-                      : 'None yet'}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-400">Boundaries (4s / 6s)</dt>
-                  <dd className="font-mono text-white tabular-nums">
-                    {match?.scoreboard?.boundaries?.fours ?? 0} /{' '}
-                    {match?.scoreboard?.boundaries?.sixes ?? 0}
-                  </dd>
-                </div>
-              </dl>
-              <p className="mt-3 text-[11px] text-slate-500">
-                Gemini only phrases natural-language responses from these backend-verified facts.
-                Questions outside stored match data are refused.
-              </p>
-            </Card>
-          </div>
-        </div>
+              <div className="min-w-0 space-y-4 lg:col-span-4">
+                <Card className="p-4 sm:p-5">
+                  <SectionTitle icon={Database} tone="cyan" title="Live Grounded Facts" />
+                  <dl className="mt-4 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+                      <dt className="text-zinc-500">Latest Stream Seq</dt>
+                      <dd className="font-mono font-bold text-[#c6ff00] tabular-nums">
+                        #{lastSeq}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+                      <dt className="text-zinc-500">Stored Deliveries</dt>
+                      <dd className="font-mono font-bold text-white tabular-nums">
+                        {match?.scoreboard?.totalDeliveries ?? 0}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+                      <dt className="text-zinc-500">Top Scorer</dt>
+                      <dd className="font-semibold text-[#c6ff00]">
+                        {match?.topScorer
+                          ? `${match.topScorer.name} (${match.topScorer.runs})`
+                          : 'None yet'}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+                      <dt className="text-zinc-500">Top Bowler</dt>
+                      <dd className="font-semibold text-[#00e5ff]">
+                        {match?.topBowler
+                          ? `${match.topBowler.name} (${match.topBowler.wickets}w)`
+                          : 'None yet'}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <dt className="text-zinc-500">Boundaries (4s / 6s)</dt>
+                      <dd className="font-mono font-semibold text-white tabular-nums">
+                        <span className="text-[#00e5ff]">
+                          {match?.scoreboard?.boundaries?.fours ?? 0}
+                        </span>
+                        <span className="mx-1 text-zinc-600">/</span>
+                        <span className="text-[#c6ff00]">
+                          {match?.scoreboard?.boundaries?.sixes ?? 0}
+                        </span>
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="mt-4 text-[11px] leading-relaxed text-zinc-500">
+                    Gemini only phrases natural-language answers from these backend-calculated facts.
+                    Questions outside stored match data are refused.
+                  </p>
+                </Card>
+              </div>
+            </div>
           </>
         )}
       </div>

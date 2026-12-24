@@ -8,8 +8,8 @@ export function ProtectedRoute({ children, role }) {
 
   if (loading) {
     return (
-      <div className="py-24">
-        <LoadingSpinner label="Verifying session..." />
+      <div className="flex min-h-screen items-center justify-center bg-[#050506]">
+        <LoadingSpinner label="Verifying secure session..." />
       </div>
     );
   }

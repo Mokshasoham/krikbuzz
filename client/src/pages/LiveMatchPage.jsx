@@ -1,9 +1,16 @@
-import { BarChart2, Users } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { BarChart2, ListChecks, Radio, Users } from 'lucide-react';
 import { Suspense, lazy, useState } from 'react';
 import { BallFeed } from '../components/BallFeed.jsx';
 import { ChatPanel } from '../components/ChatPanel.jsx';
 import { Layout } from '../components/Layout.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
+import {
+  BROADCAST_EASE,
+  FeedSkeleton,
+  SPRING_SNAPPY,
+  ScoreboardSkeleton,
+} from '../components/MotionPrimitives.jsx';
 import { PredictionPanel } from '../components/PredictionPanel.jsx';
 import { ScoreboardCard } from '../components/ScoreboardCard.jsx';
 import { Card, ErrorBanner, LoadingSpinner, SectionTitle } from '../components/UI.jsx';
@@ -23,66 +30,91 @@ function ScorecardTable({ match }) {
     <Card className="p-4 sm:p-5">
       <SectionTitle
         icon={Users}
+        tone="cyan"
         title="Full Scorecard"
-        subtitle="Calculated directly from persisted MongoDB deliveries"
+        subtitle="Computed directly from persisted MongoDB deliveries"
         action={
-          <div className="flex rounded-xl border border-slate-800 bg-slate-900 p-0.5 text-xs">
-            {[1, 2].map((inn) => (
-              <button
-                key={inn}
-                type="button"
-                onClick={() => setSelectedInnings(inn)}
-                className={`rounded-lg px-3 py-1 font-medium transition ${
-                  selectedInnings === inn
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Inn {inn}
-              </button>
-            ))}
+          <div className="flex rounded-lg border border-white/10 bg-[#090b0e] p-0.5 font-mono text-[11px]">
+            {[1, 2].map((inn) => {
+              const active = selectedInnings === inn;
+              const isLiveInn = match?.innings === inn && match?.status !== 'completed';
+              return (
+                <button
+                  key={inn}
+                  type="button"
+                  onClick={() => setSelectedInnings(inn)}
+                  className={`relative flex items-center gap-1.5 rounded-md px-3 py-1 font-semibold transition ${
+                    active ? 'text-[#050506]' : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="scorecard-inn-tab"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-md bg-[#c6ff00]"
+                    />
+                  )}
+                  <span className="relative z-10">INN {inn}</span>
+                  {isLiveInn && (
+                    <span
+                      className={`relative z-10 h-1.5 w-1.5 rounded-full ${
+                        active ? 'bg-[#050506]' : 'bg-[#c6ff00] live-dot'
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         }
       />
 
-      <div className="mt-4 space-y-4">
+      <div className="mt-5 space-y-5">
         {/* Batting */}
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <h3 className="mb-2 font-mono text-[10px] font-bold tracking-[0.14em] text-zinc-500 uppercase">
             Batting
           </h3>
           {scorecard.batting.length === 0 ? (
-            <p className="text-xs text-slate-500">No batting entries yet for innings {selectedInnings}.</p>
+            <p className="rounded-lg border border-dashed border-white/10 py-4 text-center text-xs text-zinc-500">
+              No batting entries yet for innings {selectedInnings}.
+            </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[420px] text-left text-xs">
-                <thead className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+              <table className="w-full min-w-[440px] text-left text-xs">
+                <thead className="border-b border-white/[0.08] font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
                   <tr>
                     <th className="py-2 pr-2">Batter</th>
-                    <th className="py-2 px-2">Status</th>
-                    <th className="py-2 px-2 text-right">R</th>
-                    <th className="py-2 px-2 text-right">B</th>
-                    <th className="py-2 px-2 text-right">4s</th>
-                    <th className="py-2 px-2 text-right">6s</th>
+                    <th className="px-2 py-2">Status</th>
+                    <th className="px-2 py-2 text-right">R</th>
+                    <th className="px-2 py-2 text-right">B</th>
+                    <th className="px-2 py-2 text-right">4s</th>
+                    <th className="px-2 py-2 text-right">6s</th>
                     <th className="py-2 pl-2 text-right">SR</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                <tbody className="divide-y divide-white/[0.05] tabular-nums">
                   {scorecard.batting.map((b) => (
-                    <tr key={b.name} className="hover:bg-slate-800/30">
-                      <td className="py-2 pr-2 font-semibold text-white">{b.name}</td>
-                      <td className="py-2 px-2 text-slate-400">
+                    <tr key={b.name} className="transition-colors hover:bg-white/[0.03]">
+                      <td className="py-2.5 pr-2 font-semibold text-white">{b.name}</td>
+                      <td className="px-2 py-2.5 text-zinc-400">
                         {b.out ? (
-                          <span className="text-rose-300">{b.dismissal}</span>
+                          <span className="text-[#ff7a92]">{b.dismissal}</span>
                         ) : (
-                          <span className="text-emerald-400">not out</span>
+                          <span className="font-mono text-[10px] font-semibold text-[#c6ff00] uppercase">
+                            not out
+                          </span>
                         )}
                       </td>
-                      <td className="py-2 px-2 text-right font-mono font-bold text-white">{b.runs}</td>
-                      <td className="py-2 px-2 text-right font-mono text-slate-300">{b.balls}</td>
-                      <td className="py-2 px-2 text-right font-mono text-slate-400">{b.fours}</td>
-                      <td className="py-2 px-2 text-right font-mono text-slate-400">{b.sixes}</td>
-                      <td className="py-2 pl-2 text-right font-mono text-slate-300">{b.strikeRate}</td>
+                      <td className="px-2 py-2.5 text-right font-mono font-bold text-white">
+                        {b.runs}
+                      </td>
+                      <td className="px-2 py-2.5 text-right font-mono text-zinc-400">{b.balls}</td>
+                      <td className="px-2 py-2.5 text-right font-mono text-[#00e5ff]/85">{b.fours}</td>
+                      <td className="px-2 py-2.5 text-right font-mono text-[#c6ff00]/85">{b.sixes}</td>
+                      <td className="py-2.5 pl-2 text-right font-mono text-zinc-300">
+                        {b.strikeRate}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -93,31 +125,39 @@ function ScorecardTable({ match }) {
 
         {/* Bowling */}
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <h3 className="mb-2 font-mono text-[10px] font-bold tracking-[0.14em] text-zinc-500 uppercase">
             Bowling
           </h3>
           {scorecard.bowling.length === 0 ? (
-            <p className="text-xs text-slate-500">No bowling entries yet for innings {selectedInnings}.</p>
+            <p className="rounded-lg border border-dashed border-white/10 py-4 text-center text-xs text-zinc-500">
+              No bowling entries yet for innings {selectedInnings}.
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[380px] text-left text-xs">
-                <thead className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                <thead className="border-b border-white/[0.08] font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
                   <tr>
                     <th className="py-2 pr-2">Bowler</th>
-                    <th className="py-2 px-2 text-right">O</th>
-                    <th className="py-2 px-2 text-right">R</th>
-                    <th className="py-2 px-2 text-right">W</th>
+                    <th className="px-2 py-2 text-right">O</th>
+                    <th className="px-2 py-2 text-right">R</th>
+                    <th className="px-2 py-2 text-right">W</th>
                     <th className="py-2 pl-2 text-right">Econ</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                <tbody className="divide-y divide-white/[0.05] tabular-nums">
                   {scorecard.bowling.map((w) => (
-                    <tr key={w.name} className="hover:bg-slate-800/30">
-                      <td className="py-2 pr-2 font-semibold text-white">{w.name}</td>
-                      <td className="py-2 px-2 text-right font-mono text-slate-300">{w.overs}</td>
-                      <td className="py-2 px-2 text-right font-mono text-slate-300">{w.runsConceded}</td>
-                      <td className="py-2 px-2 text-right font-mono font-bold text-emerald-400">{w.wickets}</td>
-                      <td className="py-2 pl-2 text-right font-mono text-slate-300">{w.economy}</td>
+                    <tr key={w.name} className="transition-colors hover:bg-white/[0.03]">
+                      <td className="py-2.5 pr-2 font-semibold text-white">{w.name}</td>
+                      <td className="px-2 py-2.5 text-right font-mono text-zinc-300">{w.overs}</td>
+                      <td className="px-2 py-2.5 text-right font-mono text-zinc-300">
+                        {w.runsConceded}
+                      </td>
+                      <td className="px-2 py-2.5 text-right font-mono font-bold text-[#c6ff00]">
+                        {w.wickets}
+                      </td>
+                      <td className="py-2.5 pl-2 text-right font-mono text-[#00e5ff]">
+                        {w.economy}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -130,10 +170,16 @@ function ScorecardTable({ match }) {
   );
 }
 
+const CENTER_TABS = [
+  { id: 'commentary', label: 'Ball-by-Ball & AI', shortLabel: 'Commentary', icon: Radio },
+  { id: 'scorecard', label: 'Full Scorecard', shortLabel: 'Scorecard', icon: ListChecks },
+  { id: 'chart', label: 'Run Rate Chart', shortLabel: 'Run Rate', icon: BarChart2 },
+];
+
 export default function LiveMatchPage() {
   const { match, currentCycleBalls, initialLoading, apiError, lastScoreFlashAt, refreshMatch } =
     useMatchSocket();
-  const [centerTab, setCenterTab] = useState('commentary'); // commentary | scorecard | chart
+  const [centerTab, setCenterTab] = useState('commentary');
 
   return (
     <Layout>
@@ -141,52 +187,90 @@ export default function LiveMatchPage() {
         <ErrorBanner message={apiError} onRetry={refreshMatch} />
 
         {initialLoading && !match ? (
-          <LoadingSpinner label="Connecting to live match stream..." />
+          <div className="grid gap-5 xl:grid-cols-12">
+            <div className="space-y-5 xl:col-span-8">
+              <ScoreboardSkeleton />
+              <FeedSkeleton rows={4} />
+            </div>
+            <div className="space-y-5 xl:col-span-4">
+              <FeedSkeleton rows={2} />
+            </div>
+          </div>
         ) : (
           <div className="grid gap-5 xl:grid-cols-12">
-            {/* Central Scoreboard & Feed */}
-            <div className="space-y-5 xl:col-span-8">
-              {match && <ScoreboardCard match={match} lastScoreFlashAt={lastScoreFlashAt} />}
+            {/* Primary Broadcast Column */}
+            <div className="min-w-0 space-y-5 xl:col-span-8">
+              {match && (
+                <ScoreboardCard
+                  match={match}
+                  lastScoreFlashAt={lastScoreFlashAt}
+                  balls={currentCycleBalls}
+                />
+              )}
 
-              <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                {[
-                  { id: 'commentary', label: 'Ball-by-Ball & AI' },
-                  { id: 'scorecard', label: 'Scorecard' },
-                  { id: 'chart', label: 'Run Rate Chart', icon: BarChart2 },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setCenterTab(tab.id)}
-                    className={`shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold transition ${
-                      centerTab === tab.id
-                        ? 'border-emerald-500/40 bg-emerald-500/16 text-emerald-300'
-                        : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+              {/* Smooth Animated Tab Switcher (3-column equal fit on mobile, natural width on sm+) */}
+              <div
+                role="tablist"
+                aria-label="Live match view"
+                className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.07] bg-[#0a0c10] p-1 sm:flex sm:w-fit sm:items-center sm:gap-1.5"
+              >
+                {CENTER_TABS.map(({ id, label, shortLabel, icon: Icon }) => {
+                  const active = centerTab === id;
+                  return (
+                    <button
+                      key={id}
+                      role="tab"
+                      type="button"
+                      aria-selected={active}
+                      onClick={() => setCenterTab(id)}
+                      className={`relative flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors sm:px-3.5 sm:text-xs ${
+                        active ? 'text-[#050506]' : 'text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="live-center-tab"
+                          transition={SPRING_SNAPPY}
+                          className="absolute inset-0 rounded-lg bg-[#c6ff00]"
+                        />
+                      )}
+                      <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="relative z-10 sm:hidden">{shortLabel}</span>
+                      <span className="relative z-10 hidden sm:inline">{label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              {centerTab === 'commentary' && (
-                <>
-                  <BallFeed balls={currentCycleBalls} maxItems={35} />
-                  <Suspense fallback={<LoadingSpinner label="Loading chart..." />}>
-                    <RunRateChart match={match} />
-                  </Suspense>
-                </>
-              )}
-              {centerTab === 'scorecard' && <ScorecardTable match={match} />}
-              {centerTab === 'chart' && (
-                <Suspense fallback={<LoadingSpinner label="Loading chart..." />}>
-                  <RunRateChart match={match} />
-                </Suspense>
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={centerTab}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2, ease: BROADCAST_EASE }}
+                  className="space-y-5"
+                >
+                  {centerTab === 'commentary' && (
+                    <>
+                      <BallFeed balls={currentCycleBalls} maxItems={35} />
+                      <Suspense fallback={<LoadingSpinner label="Loading momentum chart..." />}>
+                        <RunRateChart match={match} />
+                      </Suspense>
+                    </>
+                  )}
+                  {centerTab === 'scorecard' && <ScorecardTable match={match} />}
+                  {centerTab === 'chart' && (
+                    <Suspense fallback={<LoadingSpinner label="Loading momentum chart..." />}>
+                      <RunRateChart match={match} />
+                    </Suspense>
+                  )}
+                </motion.div>
+              </AnimatePresence>
             </div>
 
-            {/* Right Sidebar: Predictions, Leaderboard & Quick Chat */}
-            <div className="space-y-5 xl:col-span-4">
+            {/* Right Rail: Predictions, Leaderboard & Compact Fixed-Height Chat */}
+            <div className="min-w-0 space-y-5 xl:col-span-4">
               <PredictionPanel compact />
               <LeaderboardPanel limit={6} />
               <ChatPanel />
