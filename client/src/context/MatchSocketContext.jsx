@@ -21,6 +21,7 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
   const [replayedCount, setReplayedCount] = useState(0);
   const [lastScoreFlashAt, setLastScoreFlashAt] = useState(0);
   const [lastOverScoredToast, setLastOverScoredToast] = useState(null);
+  const [lastPredictionUpdateAt, setLastPredictionUpdateAt] = useState(0);
   const [initialLoading, setInitialLoading] = useState(true);
   const [apiError, setApiError] = useState('');
 
@@ -89,10 +90,19 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
         const nextMaxStartedOver = sameInningsAndCycle
           ? Math.max(prev.scoreboard?.maxStartedOver || 0, ball.over || 0)
           : ball.over || 0;
-        const nextPredictableOver =
-          ball.scoreboard.status === 'completed' || nextMaxStartedOver >= oversLimit
+        const ballInnings = ball.innings ?? prev.innings;
+        const nextPredictionTarget =
+          ball.scoreboard.status === 'completed'
             ? null
-            : nextMaxStartedOver + 1;
+            : nextMaxStartedOver < oversLimit
+            ? { innings: ballInnings, over: nextMaxStartedOver + 1 }
+            : ballInnings === 1
+            ? { innings: 2, over: 1 }
+            : null;
+        const nextPredictableOver =
+          nextPredictionTarget && nextPredictionTarget.innings === ballInnings
+            ? nextPredictionTarget.over
+            : null;
 
         return {
           ...prev,
@@ -106,6 +116,7 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
             ...ball.scoreboard,
             maxStartedOver: nextMaxStartedOver,
             nextPredictableOver,
+            nextPredictionTarget,
           },
         };
       });
@@ -212,6 +223,11 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
             actualBucket: payload.actualBucket,
             ts: Date.now(),
           });
+          setLastPredictionUpdateAt(Date.now());
+          break;
+        }
+        case 'predictions_voided': {
+          setLastPredictionUpdateAt(Date.now());
           break;
         }
         case 'match_status': {
@@ -328,6 +344,7 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
         replayedCount,
         lastScoreFlashAt,
         lastOverScoredToast,
+        lastPredictionUpdateAt,
         initialLoading,
         apiError,
         refreshMatch: retryAll,

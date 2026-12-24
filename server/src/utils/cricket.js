@@ -50,6 +50,70 @@ export function formatBallBadge(ball) {
 }
 
 /**
+ * Pure cricket strike-rotation helper covering legal runs, no-ball bat runs,
+ * byes, leg-byes, wides with additional runs run between wickets, wickets, and end-of-over swap.
+ */
+export function computeStrikeRotation({
+  outcome,
+  strikerIdx,
+  nonStrikerIdx,
+  nextBatterIdx,
+  squadLength,
+  overJustCompleted,
+}) {
+  let nextStriker = strikerIdx;
+  let nextNonStriker = nonStrikerIdx;
+  let nextIncoming = nextBatterIdx;
+
+  // Runs physically run between the wickets:
+  // - Normal delivery & no-ball: bat runs (`outcome.runs`)
+  // - Bye / leg-bye: all extra runs (`outcome.extras`)
+  // - Wide: penalty is 1 run; any additional runs (`outcome.extras - 1`) are run between wickets
+  let physicalRuns = outcome.runs || 0;
+  if (outcome.extraType === 'bye' || outcome.extraType === 'leg-bye') {
+    physicalRuns = outcome.extras || 0;
+  } else if (outcome.extraType === 'wide') {
+    physicalRuns = Math.max((outcome.extras || 1) - 1, 0);
+  }
+
+  if (outcome.wicket) {
+    if (nextIncoming < squadLength) {
+      nextStriker = nextIncoming;
+      nextIncoming += 1;
+    }
+  } else if (physicalRuns % 2 === 1) {
+    const tmp = nextStriker;
+    nextStriker = nextNonStriker;
+    nextNonStriker = tmp;
+  }
+
+  // End-of-over swap ALWAYS occurs after any run crossing (net effect on odd final ball:
+  // the same batter remains on strike for ball 1 of the next over).
+  if (overJustCompleted) {
+    const tmp = nextStriker;
+    nextStriker = nextNonStriker;
+    nextNonStriker = tmp;
+  }
+
+  return {
+    strikerIdx: nextStriker,
+    nonStrikerIdx: nextNonStriker,
+    nextBatterIdx: nextIncoming,
+  };
+}
+
+export function getNextPredictionTarget({ status, innings, oversLimit = 20, maxStartedOver = 0 }) {
+  if (status === 'completed') return null;
+  if (maxStartedOver < oversLimit) {
+    return { innings, over: maxStartedOver + 1 };
+  }
+  if (innings === 1) {
+    return { innings: 2, over: 1 };
+  }
+  return null;
+}
+
+/**
  * Pure helper: computes match scoreboard, batting/bowling scorecards, and
  * over-by-over summary strictly from persisted Ball documents for a cycle.
  */
@@ -281,12 +345,20 @@ export function computeMatchStatsFromBalls(balls, match) {
     maxStartedOver > 0 &&
     active.completedOvers >= maxStartedOver &&
     active.legalBallsInOver === 0;
+  const nextPredictionTarget = getNextPredictionTarget({
+    status: match?.status || 'live',
+    innings: currentInningsNum,
+    oversLimit,
+    maxStartedOver,
+  });
   const nextPredictableOver =
-    match?.status === 'completed' || maxStartedOver >= oversLimit
-      ? null
-      : maxStartedOver === 0
-      ? 1
-      : maxStartedOver + 1;
+    nextPredictionTarget && nextPredictionTarget.innings === currentInningsNum
+      ? nextPredictionTarget.over
+      : null;
+
+  const totalCycleRuns = inningsStats[1].runs + inningsStats[2].runs;
+  const totalCycleLegalBalls = inningsStats[1].legalBalls + inningsStats[2].legalBalls;
+  const matchRunRate = calculateRunRate(totalCycleRuns, totalCycleLegalBalls);
 
   return {
     innings: currentInningsNum,
@@ -307,9 +379,13 @@ export function computeMatchStatsFromBalls(balls, match) {
     legalBallsInOver: active.legalBallsInOver,
     overs: active.overs,
     runRate: active.runRate,
+    totalCycleRuns,
+    totalCycleLegalBalls,
+    matchRunRate,
     maxStartedOver,
     currentOverCompleted,
     nextPredictableOver,
+    nextPredictionTarget,
     totalDeliveries: balls.length,
     lastSix,
     inningsSummary: {

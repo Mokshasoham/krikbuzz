@@ -1,11 +1,11 @@
 /**
- * Sliding-window per-user rate limiter (e.g., 5 messages per 10 seconds).
- * Keyed by authenticated user ID (falling back to IP if unauthenticated).
+ * Sliding-window rate limiter supporting user-based, IP-based, or combined keys.
  */
 export function createSlidingWindowRateLimiter({
   maxRequests = 5,
   windowMs = 10_000,
-  message = 'Rate limit exceeded. Please wait before sending more messages.',
+  keyBy = 'userOrIp', // 'ip' | 'user' | 'userOrIp'
+  message = 'Rate limit exceeded. Please wait before trying again.',
 } = {}) {
   const buckets = new Map();
 
@@ -23,8 +23,15 @@ export function createSlidingWindowRateLimiter({
   }, Math.max(windowMs * 3, 30_000));
   cleanupTimer.unref();
 
+  const resolveKey = (req) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown-ip';
+    if (keyBy === 'ip') return `ip:${ip}`;
+    if (keyBy === 'user') return req.user?.id ? `user:${req.user.id}` : `ip:${ip}`;
+    return req.user?.id ? `user:${req.user.id}` : `ip:${ip}`;
+  };
+
   const middleware = (req, res, next) => {
-    const key = req.user?.id || req.ip || 'anonymous';
+    const key = resolveKey(req);
     const now = Date.now();
     const cutoff = now - windowMs;
 

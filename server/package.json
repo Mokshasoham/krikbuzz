@@ -10,6 +10,7 @@
     "dev": "node --watch src/index.js",
     "seed": "node src/scripts/seedAdmin.js",
     "test": "node --test tests/*.test.js",
+    "eval:ai": "node src/scripts/evalAskMatch.js",
     "test:load": "node src/scripts/loadTestWs.js"
   },
   "engines": {

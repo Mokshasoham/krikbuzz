@@ -1,14 +1,17 @@
 import { BarChart2, Users } from 'lucide-react';
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { BallFeed } from '../components/BallFeed.jsx';
 import { ChatPanel } from '../components/ChatPanel.jsx';
 import { Layout } from '../components/Layout.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
 import { PredictionPanel } from '../components/PredictionPanel.jsx';
-import { RunRateChart } from '../components/RunRateChart.jsx';
 import { ScoreboardCard } from '../components/ScoreboardCard.jsx';
 import { Card, ErrorBanner, LoadingSpinner, SectionTitle } from '../components/UI.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
+
+const RunRateChart = lazy(() =>
+  import('../components/RunRateChart.jsx').then((m) => ({ default: m.RunRateChart }))
+);
 
 function ScorecardTable({ match }) {
   const [selectedInnings, setSelectedInnings] = useState(match?.innings || 1);
@@ -169,11 +172,17 @@ export default function LiveMatchPage() {
               {centerTab === 'commentary' && (
                 <>
                   <BallFeed balls={currentCycleBalls} maxItems={35} />
-                  <RunRateChart match={match} />
+                  <Suspense fallback={<LoadingSpinner label="Loading chart..." />}>
+                    <RunRateChart match={match} />
+                  </Suspense>
                 </>
               )}
               {centerTab === 'scorecard' && <ScorecardTable match={match} />}
-              {centerTab === 'chart' && <RunRateChart match={match} />}
+              {centerTab === 'chart' && (
+                <Suspense fallback={<LoadingSpinner label="Loading chart..." />}>
+                  <RunRateChart match={match} />
+                </Suspense>
+              )}
             </div>
 
             {/* Right Sidebar: Predictions, Leaderboard & Quick Chat */}

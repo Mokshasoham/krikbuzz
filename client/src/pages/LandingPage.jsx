@@ -151,7 +151,8 @@ export default function LandingPage() {
               <div className="space-y-3">
                 <ScoreboardCard match={match} lastScoreFlashAt={lastScoreFlashAt} />
                 <p className="text-center text-xs text-slate-500">
-                  Live feed streaming from <code className="text-emerald-400">/ws?matchId=demo</code>
+                  Simulated live demo feed streaming from{' '}
+                  <code className="text-emerald-400">/ws?matchId=demo</code>
                 </p>
               </div>
             ) : apiError ? (

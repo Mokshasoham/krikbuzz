@@ -5,6 +5,7 @@ import {
   PREDICTION_BUCKETS,
   calculatePredictionPoints,
   getBucketForRuns,
+  getNextPredictionTarget,
 } from '../utils/cricket.js';
 import { AppError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
@@ -62,6 +63,7 @@ export async function createPrediction({ userId, matchId, innings, over, bucket 
   }
 
   const cycle = match.cycle || 1;
+  const oversLimit = match.oversPerInnings || 20;
 
   if (parsedInnings < match.innings) {
     throw new AppError(
@@ -71,20 +73,49 @@ export async function createPrediction({ userId, matchId, innings, over, bucket 
     );
   }
 
-  if (parsedInnings === match.innings) {
-    const overAlreadyStarted = await Ball.exists({
-      matchId,
-      cycle,
-      innings: parsedInnings,
-      over: parsedOver,
-    });
-    if (overAlreadyStarted) {
-      throw new AppError(
-        `Predictions for innings ${parsedInnings}, over ${parsedOver} are locked because the over has already begun`,
-        409,
-        'PREDICTION_LOCKED'
-      );
-    }
+  // Compute the highest started over in the active innings to lock past/active overs
+  // and restrict predictions strictly to the single next valid unstarted over.
+  const latestBallInInnings = await Ball.findOne({
+    matchId,
+    cycle,
+    innings: match.innings,
+  })
+    .sort({ over: -1 })
+    .select('over')
+    .lean();
+  const maxStartedOver = latestBallInInnings?.over || 0;
+  const nextTarget = getNextPredictionTarget({
+    status: match.status,
+    innings: match.innings,
+    oversLimit,
+    maxStartedOver,
+  });
+
+  if (!nextTarget) {
+    throw new AppError(
+      'No further overs are open for prediction in this match cycle',
+      409,
+      'PREDICTION_LOCKED'
+    );
+  }
+
+  if (
+    parsedInnings === match.innings &&
+    parsedOver <= maxStartedOver
+  ) {
+    throw new AppError(
+      `Predictions for innings ${parsedInnings}, over ${parsedOver} are locked because the over has already begun`,
+      409,
+      'PREDICTION_LOCKED'
+    );
+  }
+
+  if (parsedInnings !== nextTarget.innings || parsedOver !== nextTarget.over) {
+    throw new AppError(
+      `Predictions are only open for the next valid over (innings ${nextTarget.innings}, over ${nextTarget.over})`,
+      400,
+      'PREDICTION_NOT_OPEN'
+    );
   }
 
   try {
@@ -107,6 +138,7 @@ export async function createPrediction({ userId, matchId, innings, over, bucket 
       bucket: prediction.bucket,
       points: prediction.points,
       scored: prediction.scored,
+      status: prediction.status || 'pending',
       createdAt: prediction.createdAt,
     };
   } catch (err) {
@@ -140,6 +172,7 @@ export async function getUserPredictions({ userId, matchId }) {
     bucket: p.bucket,
     points: p.points,
     scored: p.scored,
+    status: p.status || (p.scored ? 'scored' : 'pending'),
     actualRuns: p.actualRuns,
     actualBucket: p.actualBucket,
     scoredAt: p.scoredAt,
@@ -178,10 +211,11 @@ export async function scoreOverPredictions({ matchId, cycle, innings, over }) {
   for (const prediction of pending) {
     const { points } = calculatePredictionPoints(prediction.bucket, actualRuns);
     const updated = await Prediction.findOneAndUpdate(
-      { _id: prediction._id, scored: false },
+      { _id: prediction._id, scored: false, status: { $ne: 'void' } },
       {
         $set: {
           scored: true,
+          status: 'scored',
           points,
           actualRuns,
           actualBucket,
@@ -225,4 +259,50 @@ export async function scoreOverPredictions({ matchId, cycle, innings, over }) {
   }
 
   return { scoredCount, actualRuns, actualBucket };
+}
+
+/**
+ * Marks predictions placed on unplayed overs as `void` when an innings ends early
+ * (all out or target chased) so they never stay stuck as `pending`.
+ */
+export async function voidUnplayedOverPredictions({ matchId, cycle, innings, afterOver }) {
+  const result = await Prediction.updateMany(
+    {
+      matchId,
+      cycle,
+      innings,
+      over: { $gt: afterOver },
+      scored: false,
+      status: { $ne: 'void' },
+    },
+    {
+      $set: {
+        status: 'void',
+        scored: false,
+        points: 0,
+        scoredAt: new Date(),
+      },
+    }
+  );
+
+  const voidedCount = result.modifiedCount || 0;
+  if (voidedCount > 0) {
+    wsHub.broadcastEvent(matchId, {
+      type: 'predictions_voided',
+      matchId,
+      cycle,
+      innings,
+      afterOver,
+      voidedCount,
+    });
+    logger.info('prediction.unplayed_voided', {
+      matchId,
+      cycle,
+      innings,
+      afterOver,
+      voidedCount,
+    });
+  }
+
+  return { voidedCount };
 }

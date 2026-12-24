@@ -272,8 +272,19 @@ export default function AdminDashboardPage() {
                             <td className="py-2 px-2 text-slate-200 whitespace-nowrap">
                               {ball.bowler} → {ball.batter}
                             </td>
-                            <td className="py-2 pl-2 text-slate-400 max-w-[200px] truncate">
-                              {ball.commentary || 'Pending...'}
+                            <td className="py-2 pl-2 text-slate-400 max-w-[220px]">
+                              <div className="truncate">{ball.commentary || 'Pending...'}</div>
+                              {ball.commentary && (
+                                <span
+                                  className={`mt-0.5 inline-block rounded px-1.5 py-0 text-[9px] font-semibold uppercase ${
+                                    ball.commentarySource === 'gemini'
+                                      ? 'bg-emerald-500/15 text-emerald-300'
+                                      : 'bg-slate-800 text-slate-400'
+                                  }`}
+                                >
+                                  {ball.commentarySource === 'gemini' ? 'Gemini' : 'Fallback'}
+                                </span>
+                              )}
                             </td>
                           </tr>
                         ))}

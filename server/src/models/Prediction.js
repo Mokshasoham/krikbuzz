@@ -42,6 +42,11 @@ const predictionSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    status: {
+      type: String,
+      enum: ['pending', 'scored', 'void'],
+      default: 'pending',
+    },
     actualRuns: {
       type: Number,
       default: null,

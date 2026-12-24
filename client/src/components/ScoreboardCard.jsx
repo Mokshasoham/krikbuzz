@@ -1,20 +1,31 @@
 import { Flame, Shield, Trophy } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { getBallBadgeTone } from '../lib/format.js';
 
 export function ScoreboardCard({ match, lastScoreFlashAt = 0 }) {
+  const [isFlashing, setIsFlashing] = useState(false);
+
+  // Trigger highlight pulse via CSS class toggle instead of remounting the DOM tree.
+  useEffect(() => {
+    if (!lastScoreFlashAt) return;
+    setIsFlashing(true);
+    const timer = setTimeout(() => setIsFlashing(false), 900);
+    return () => clearTimeout(timer);
+  }, [lastScoreFlashAt]);
+
   const sb = match?.scoreboard;
   if (!sb) return null;
 
   const inn1 = match?.inningsSummary?.[1];
-  const flashKey = Math.floor(lastScoreFlashAt / 250);
   const lastSix = sb.lastSix || [];
 
   return (
     <section
-      key={flashKey}
       aria-label="Live match scoreboard"
       aria-live="polite"
-      className="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-br from-[#0e1a2f] via-[#0a1324] to-[#07101f] p-5 sm:p-6 shadow-[0_18px_48px_rgba(0,0,0,0.45)] flash-score"
+      className={`relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-br from-[#0e1a2f] via-[#0a1324] to-[#07101f] p-5 sm:p-6 shadow-[0_18px_48px_rgba(0,0,0,0.45)] transition-shadow duration-500 ${
+        isFlashing ? 'flash-score' : ''
+      }`}
     >
       {/* Subtle decorative glow */}
       <div
@@ -39,6 +50,9 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0 }) {
             </span>
             <span className="rounded-full border border-slate-700/80 bg-slate-900/70 px-2.5 py-0.5 text-[11px] font-mono text-slate-400 tabular-nums">
               Cycle #{match.cycle || 1}
+            </span>
+            <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+              Simulated Match
             </span>
           </div>
 

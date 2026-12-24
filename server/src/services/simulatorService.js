@@ -3,12 +3,20 @@ import { env } from '../config/env.js';
 import { Ball } from '../models/Ball.js';
 import { Counter } from '../models/Counter.js';
 import { Match } from '../models/Match.js';
-import { calculateRunRate, formatBallBadge, formatOvers } from '../utils/cricket.js';
+import {
+  calculateRunRate,
+  computeStrikeRotation,
+  formatBallBadge,
+  formatOvers,
+} from '../utils/cricket.js';
 import { AppError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { wsHub } from '../ws/wsServer.js';
 import { ensureDemoMatch } from './matchService.js';
-import { scoreOverPredictions } from './predictionService.js';
+import {
+  scoreOverPredictions,
+  voidUnplayedOverPredictions,
+} from './predictionService.js';
 
 function weightedPick(options) {
   const totalWeight = options.reduce((sum, item) => sum + item.weight, 0);
@@ -386,25 +394,20 @@ class MatchSimulatorManager {
       st.innings2Overs = oversStr;
     }
 
-    // Rotate strike and handle wickets / next bowler (including odd byes/leg-byes)
-    const shouldRotateForRuns =
-      outcome.runs % 2 === 1 ||
-      ((outcome.extraType === 'bye' || outcome.extraType === 'leg-bye') && outcome.extras % 2 === 1);
-    if (outcome.wicket) {
-      if (st.nextBatterIdx < battingTeam.batters.length) {
-        st.strikerIdx = st.nextBatterIdx;
-        st.nextBatterIdx += 1;
-      }
-    } else if (shouldRotateForRuns) {
-      const tmp = st.strikerIdx;
-      st.strikerIdx = st.nonStrikerIdx;
-      st.nonStrikerIdx = tmp;
-    }
+    // Rotate strike and handle wickets / next bowler using exact cricket laws
+    const rotation = computeStrikeRotation({
+      outcome,
+      strikerIdx: st.strikerIdx,
+      nonStrikerIdx: st.nonStrikerIdx,
+      nextBatterIdx: st.nextBatterIdx,
+      squadLength: battingTeam.batters.length,
+      overJustCompleted,
+    });
+    st.strikerIdx = rotation.strikerIdx;
+    st.nonStrikerIdx = rotation.nonStrikerIdx;
+    st.nextBatterIdx = rotation.nextBatterIdx;
 
     if (overJustCompleted) {
-      const tmp = st.strikerIdx;
-      st.strikerIdx = st.nonStrikerIdx;
-      st.nonStrikerIdx = tmp;
       st.lastBowlerIdx = st.bowlerIdx;
       st.bowlerIdx = (st.bowlerIdx + 1) % bowlingTeam.bowlers.length;
     }
@@ -604,6 +607,24 @@ class MatchSimulatorManager {
           cycle,
           innings: currentInnings,
           over: overNumber,
+          message: err.message,
+        });
+      });
+    }
+
+    // Void any pending predictions on unplayed overs when an innings finishes early.
+    if (transition !== null && overNumber < oversLimit) {
+      voidUnplayedOverPredictions({
+        matchId,
+        cycle,
+        innings: currentInnings,
+        afterOver: overNumber,
+      }).catch((err) => {
+        logger.error('prediction.void_failed', {
+          matchId,
+          cycle,
+          innings: currentInnings,
+          afterOver: overNumber,
           message: err.message,
         });
       });

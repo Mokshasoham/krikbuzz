@@ -519,7 +519,7 @@ export function buildDeterministicGroundedAnswer(question, facts) {
   const noData = facts.totalDeliveries === 0;
 
   if (
-    /(weather|temperature|rain|forecast|salary|net worth|age|birthday|wife|career|odi|test\s+match|world\s+cup\s+history|stock|bitcoin|president|movie|recipe|future|who\s+will\s+win)/i.test(
+    /\b(weather|temperature|rain|forecast|salary|net\s+worth|age|birthday|wife|career|odi|test\s+match|world\s+cup\s+history|stock|bitcoin|president|movie|recipe|future|who\s+will\s+win|seating\s+capacity|stadium\s+capacity|capacity)\b/i.test(
       q
     )
   ) {
@@ -560,6 +560,51 @@ export function buildDeterministicGroundedAnswer(question, facts) {
     const w = facts.topBowler;
     return {
       answer: `${w.name} (${w.team}) has taken the most wickets so far with ${w.wickets} wicket${w.wickets === 1 ? '' : 's'} for ${w.runsConceded} runs in ${w.overs} overs (economy ${w.economy}).`,
+      refused: false,
+      source: 'grounded-fallback',
+    };
+  }
+
+  if (/(average\s+run\s*rate|overall\s+run\s*rate|match\s+run\s*rate|combined\s+run\s*rate)/i.test(q)) {
+    if (noData) {
+      return {
+        answer: 'No deliveries have been recorded in the current match cycle yet, so there is no average run rate yet.',
+        refused: false,
+        source: 'grounded-fallback',
+      };
+    }
+    const inn1 = facts.innings1;
+    const inn2 = facts.innings2;
+    const totalRuns = facts.totalCycleRuns ?? inn1.runs + inn2.runs;
+    const matchRR = facts.matchRunRate ?? facts.currentScore.runRate;
+    let msg = `The average match run rate across the current cycle is ${matchRR} (${totalRuns} total runs).`;
+    msg += ` Innings 1 (${inn1.battingTeam}): ${inn1.runRate} in ${inn1.overs} overs.`;
+    if (inn2.runs > 0 || inn2.overs !== '0.0') {
+      msg += ` Innings 2 (${inn2.battingTeam}): ${inn2.runRate} in ${inn2.overs} overs.`;
+    }
+    return { answer: msg, refused: false, source: 'grounded-fallback' };
+  }
+
+  if (/(innings?\s*1.*run\s*rate|first\s+innings.*run\s*rate)/i.test(q)) {
+    const inn1 = facts.innings1;
+    return {
+      answer: `Innings 1 (${inn1.battingTeam}) run rate is ${inn1.runRate} (${inn1.runs}/${inn1.wickets} in ${inn1.overs} overs).`,
+      refused: false,
+      source: 'grounded-fallback',
+    };
+  }
+
+  if (/(innings?\s*2.*run\s*rate|second\s+innings.*run\s*rate)/i.test(q)) {
+    const inn2 = facts.innings2;
+    if (inn2.overs === '0.0' && inn2.runs === 0) {
+      return {
+        answer: 'Innings 2 has not started yet, so there is no innings 2 run rate yet.',
+        refused: false,
+        source: 'grounded-fallback',
+      };
+    }
+    return {
+      answer: `Innings 2 (${inn2.battingTeam}) run rate is ${inn2.runRate} (${inn2.runs}/${inn2.wickets} in ${inn2.overs} overs).`,
       refused: false,
       source: 'grounded-fallback',
     };

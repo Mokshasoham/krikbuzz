@@ -18,7 +18,15 @@ import { createSlidingWindowRateLimiter } from '../middleware/rateLimit.js';
 export const chatRateLimiter = createSlidingWindowRateLimiter({
   maxRequests: 5,
   windowMs: 10_000,
+  keyBy: 'user',
   message: 'Too many chat messages. Limit is 5 messages per 10 seconds.',
+});
+
+export const askRateLimiter = createSlidingWindowRateLimiter({
+  maxRequests: Number.parseInt(process.env.ASK_RATE_LIMIT_MAX || '10', 10) || 10,
+  windowMs: 60_000,
+  keyBy: 'user',
+  message: 'Too many Ask the Match requests. Limit is 10 questions per minute.',
 });
 
 const router = Router();
@@ -34,7 +42,7 @@ router.post('/:id/predictions', authenticate, requireRole('fan'), submitPredicti
 router.get('/:id/chat', getChat);
 router.post('/:id/chat', authenticate, chatRateLimiter, sendChat);
 
-router.post('/:id/ask', authenticate, askMatch);
+router.post('/:id/ask', authenticate, askRateLimiter, askMatch);
 
 // Admin-only match simulation control (step / start / pause / resume)
 router.post('/:id/simulate', authenticate, requireRole('admin'), simulateMatch);

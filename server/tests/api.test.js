@@ -18,10 +18,15 @@ const { ensureAdminAccount } = await import('../src/services/authService.js');
 const { processAsyncBallCommentary } = await import('../src/services/chatService.js');
 const { setGeminiTestOverride } = await import('../src/services/geminiService.js');
 const { ensureDemoMatch } = await import('../src/services/matchService.js');
-const { scoreOverPredictions } = await import('../src/services/predictionService.js');
+const { scoreOverPredictions, voidUnplayedOverPredictions } = await import('../src/services/predictionService.js');
 const { simulatorManager } = await import('../src/services/simulatorService.js');
-const { chatRateLimiter } = await import('../src/routes/matchRoutes.js');
-const { calculatePredictionPoints, computeMatchStatsFromBalls } = await import('../src/utils/cricket.js');
+const { loginRateLimiter, signupRateLimiter } = await import('../src/routes/authRoutes.js');
+const { askRateLimiter, chatRateLimiter } = await import('../src/routes/matchRoutes.js');
+const {
+  calculatePredictionPoints,
+  computeMatchStatsFromBalls,
+  computeStrikeRotation,
+} = await import('../src/utils/cricket.js');
 const { wsHub } = await import('../src/ws/wsServer.js');
 
 let server;
@@ -535,5 +540,256 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     assert.equal(typeof aiStatus.body.geminiConfigured, 'boolean');
     assert.equal(typeof aiStatus.body.status, 'string');
     assert.equal(aiStatus.body.apiKey, undefined);
+  });
+
+  it('prevents admin account takeover, enforces IP/user rate limits, and supports 0-viewer simulation', async () => {
+    // 1. Admin account takeover prevention
+    signupRateLimiter.reset();
+    const targetEmail = 'protected-admin@krikbuzz.test';
+    const fanAttack = await request.post('/api/auth/signup').send({
+      name: 'Attacker Fan',
+      email: targetEmail,
+      password: 'AttackerPassword123!',
+    });
+    assert.equal(fanAttack.status, 201);
+    assert.equal(fanAttack.body.user.role, 'fan');
+
+    // Attempted seed with real admin password MUST NOT promote attacker's account
+    const blockedPromo = await ensureAdminAccount({
+      name: 'Real Admin',
+      email: targetEmail,
+      password: 'DifferentRealAdminPassword!',
+      allowPromote: true,
+    });
+    assert.equal(blockedPromo.promoted, false);
+    assert.equal(blockedPromo.reason, 'email_conflict_password_mismatch');
+
+    // Even with matching password, default allowPromote=false refuses silent promotion
+    const disabledPromo = await ensureAdminAccount({
+      name: 'Real Admin',
+      email: targetEmail,
+      password: 'AttackerPassword123!',
+      allowPromote: false,
+    });
+    assert.equal(disabledPromo.promoted, false);
+    assert.equal(disabledPromo.reason, 'email_conflict_promotion_disabled');
+
+    // Matching password + explicit allowPromote=true succeeds
+    const allowedPromo = await ensureAdminAccount({
+      name: 'Real Admin',
+      email: targetEmail,
+      password: 'AttackerPassword123!',
+      allowPromote: true,
+    });
+    assert.equal(allowedPromo.promoted, true);
+    assert.equal(allowedPromo.user.role, 'admin');
+
+    // 2. IP-based rate limits on signup & login, user-based on Ask the Match
+    signupRateLimiter.reset();
+    let sawSignup429 = false;
+    for (let i = 0; i < 11; i += 1) {
+      const r = await request.post('/api/auth/signup').send({
+        name: 'X', // fails fast validation after rate limiter
+        email: 'bad',
+        password: '123',
+      });
+      if (r.status === 429) sawSignup429 = true;
+    }
+    assert.equal(sawSignup429, true);
+    signupRateLimiter.reset();
+
+    loginRateLimiter.reset();
+    let sawLogin429 = false;
+    for (let i = 0; i < 11; i += 1) {
+      const r = await request.post('/api/auth/login').send({
+        email: 'nobody@example.com',
+        password: 'wrong',
+      });
+      if (r.status === 429) sawLogin429 = true;
+    }
+    assert.equal(sawLogin429, true);
+    loginRateLimiter.reset();
+
+    askRateLimiter.reset();
+    let sawAsk429 = false;
+    for (let i = 0; i < 11; i += 1) {
+      const r = await request
+        .post('/api/matches/demo/ask')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ question: 'What is the current score?' });
+      if (r.status === 429) sawAsk429 = true;
+    }
+    assert.equal(sawAsk429, true);
+    askRateLimiter.reset();
+
+    // 3. Simulator continues generating & persisting balls with ZERO connected WS clients
+    assert.equal(wsHub.getClientCount('demo'), 0);
+    const beforeCount = await Ball.countDocuments({ matchId: 'demo' });
+    await simulatorManager.start('demo', { intervalMs: 120 });
+    const generatedWithZeroClients = await waitFor(
+      async () => (await Ball.countDocuments({ matchId: 'demo' })) >= beforeCount + 3,
+      3000,
+      50
+    );
+    await simulatorManager.pause('demo');
+    assert.equal(generatedWithZeroClients, true);
+  });
+
+  it('paginates WebSocket replay for >300 missed balls without loss, gaps, or duplicates', async () => {
+    const existingMax = (await Ball.findOne({ matchId: 'demo' }).sort({ seq: -1 }).lean())?.seq || 0;
+    const bulkCount = 340;
+    const bulkDocs = Array.from({ length: bulkCount }, (_, idx) => ({
+      matchId: 'demo',
+      seq: existingMax + idx + 1,
+      cycle: 99,
+      innings: 1,
+      over: Math.floor(idx / 6) + 1,
+      ball: (idx % 6) + 1,
+      runs: idx % 5 === 0 ? 4 : 1,
+      extras: 0,
+      totalRuns: idx % 5 === 0 ? 4 : 1,
+      extraType: null,
+      isLegal: true,
+      wicket: false,
+      batter: 'R. Sharma',
+      nonStriker: 'S. Gill',
+      bowler: 'M. Starc',
+      commentary: 'Replay ball',
+      commentaryStatus: 'generated',
+      commentarySource: 'grounded-fallback',
+    }));
+    await Ball.insertMany(bulkDocs);
+
+    const replaySince = existingMax;
+    const { ws, messages } = await openWs(`/ws?matchId=demo&since=${replaySince}`);
+    const synced = await waitFor(() => messages.some((m) => m.type === 'sync_complete'), 6000, 30);
+    assert.equal(synced, true);
+
+    const replayedSeqs = messages.filter((m) => m.type === 'ball').map((m) => m.seq);
+    assert.equal(replayedSeqs.length, bulkCount);
+    assert.equal(replayedSeqs[0], replaySince + 1);
+    assert.equal(replayedSeqs[replayedSeqs.length - 1], replaySince + bulkCount);
+    assert.equal(new Set(replayedSeqs).size, bulkCount);
+    for (let i = 1; i < replayedSeqs.length; i += 1) {
+      assert.equal(replayedSeqs[i], replayedSeqs[i - 1] + 1);
+    }
+
+    const syncMsg = messages.find((m) => m.type === 'sync_complete');
+    assert.equal(syncMsg.replayedCount, bulkCount);
+    ws.close();
+
+    // Clean up synthetic replay cycle so subsequent tests remain clean
+    await Ball.deleteMany({ matchId: 'demo', cycle: 99 });
+  });
+
+  it('handles strike rotation laws, next-over-only predictions, voiding unplayed overs, and average run rate', async () => {
+    // 1. Cricket strike rotation laws
+    // Odd bye rotates strike
+    assert.deepEqual(
+      computeStrikeRotation({
+        outcome: { runs: 0, extras: 1, extraType: 'bye', wicket: false },
+        strikerIdx: 0,
+        nonStrikerIdx: 1,
+        nextBatterIdx: 2,
+        squadLength: 11,
+        overJustCompleted: false,
+      }),
+      { strikerIdx: 1, nonStrikerIdx: 0, nextBatterIdx: 2 }
+    );
+    // Even leg-bye does NOT rotate strike
+    assert.deepEqual(
+      computeStrikeRotation({
+        outcome: { runs: 0, extras: 2, extraType: 'leg-bye', wicket: false },
+        strikerIdx: 0,
+        nonStrikerIdx: 1,
+        nextBatterIdx: 2,
+        squadLength: 11,
+        overJustCompleted: false,
+      }),
+      { strikerIdx: 0, nonStrikerIdx: 1, nextBatterIdx: 2 }
+    );
+    // Wide with 1 bonus run run between wickets (extras=2) DOES rotate strike
+    assert.deepEqual(
+      computeStrikeRotation({
+        outcome: { runs: 0, extras: 2, extraType: 'wide', wicket: false },
+        strikerIdx: 0,
+        nonStrikerIdx: 1,
+        nextBatterIdx: 2,
+        squadLength: 11,
+        overJustCompleted: false,
+      }),
+      { strikerIdx: 1, nonStrikerIdx: 0, nextBatterIdx: 2 }
+    );
+    // 1 leg-bye on final ball of over: crosses then end-of-over swaps -> same striker stays on strike
+    assert.deepEqual(
+      computeStrikeRotation({
+        outcome: { runs: 0, extras: 1, extraType: 'leg-bye', wicket: false },
+        strikerIdx: 0,
+        nonStrikerIdx: 1,
+        nextBatterIdx: 2,
+        squadLength: 11,
+        overJustCompleted: true,
+      }),
+      { strikerIdx: 0, nonStrikerIdx: 1, nextBatterIdx: 2 }
+    );
+    // Dot ball on final ball of over swaps ends
+    assert.deepEqual(
+      computeStrikeRotation({
+        outcome: { runs: 0, extras: 0, extraType: null, wicket: false },
+        strikerIdx: 0,
+        nonStrikerIdx: 1,
+        nextBatterIdx: 2,
+        squadLength: 11,
+        overJustCompleted: true,
+      }),
+      { strikerIdx: 1, nonStrikerIdx: 0, nextBatterIdx: 2 }
+    );
+
+    // 2. Only the next valid over can be predicted (far-future over rejected with 400)
+    const matchNow = (await request.get('/api/matches/demo')).body.match;
+    const target = matchNow.scoreboard.nextPredictionTarget;
+    assert.ok(target);
+    const tooFarOver = Math.min(20, target.over + 3);
+    if (tooFarOver !== target.over) {
+      const farPred = await request
+        .post('/api/matches/demo/predictions')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ innings: target.innings, over: tooFarOver, bucket: '6-10' });
+      assert.equal(farPred.status, 400);
+      assert.equal(farPred.body.code, 'PREDICTION_NOT_OPEN');
+    }
+
+    // 3. Void unplayed predictions cleanly without altering already-scored predictions
+    await Prediction.create({
+      userId: fanUser.id,
+      matchId: 'demo',
+      cycle: 1,
+      innings: 1,
+      over: 19,
+      bucket: '11+',
+      status: 'pending',
+      scored: false,
+    });
+    const voided = await voidUnplayedOverPredictions({
+      matchId: 'demo',
+      cycle: 1,
+      innings: 1,
+      afterOver: 15,
+    });
+    assert.equal(voided.voidedCount, 1);
+    const voidDoc = await Prediction.findOne({ userId: fanUser.id, cycle: 1, innings: 1, over: 19 }).lean();
+    assert.equal(voidDoc.status, 'void');
+    assert.equal(voidDoc.points, 0);
+
+    // 4. Ask the Match handles average match run rate distinctly
+    askRateLimiter.reset();
+    const avgRes = await request
+      .post('/api/matches/demo/ask')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ question: 'What is the average run rate?' });
+    assert.equal(avgRes.status, 200);
+    assert.equal(avgRes.body.refused, false);
+    assert.ok(avgRes.body.answer.toLowerCase().includes('average match run rate'));
+    assert.ok(avgRes.body.answer.includes(String(avgRes.body.groundedFacts.matchRunRate)));
   });
 });

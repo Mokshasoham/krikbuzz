@@ -10,7 +10,7 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
       <SectionTitle
         icon={Radio}
         title="Ball-by-Ball Commentary"
-        subtitle="Real-time persisted deliveries with asynchronous Gemini AI lines"
+        subtitle="Async commentary per delivery (Gemini AI when available, grounded template fallback otherwise)"
       />
 
       <div className="mt-4 space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
@@ -75,7 +75,7 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                         }`}
                       >
                         <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-                        {ball.commentarySource === 'gemini' ? 'Gemini AI' : 'Live Commentary'}
+                        {ball.commentarySource === 'gemini' ? 'Gemini AI' : 'Template Fallback'}
                       </span>
                     )}
                     {ball.extraType && (

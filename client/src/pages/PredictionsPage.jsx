@@ -1,11 +1,15 @@
 import { CheckCircle2, Info } from 'lucide-react';
+import { Suspense, lazy } from 'react';
 import { Layout } from '../components/Layout.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
 import { PredictionPanel } from '../components/PredictionPanel.jsx';
-import { RunRateChart } from '../components/RunRateChart.jsx';
 import { ScoreboardCard } from '../components/ScoreboardCard.jsx';
 import { Card, ErrorBanner, LoadingSpinner, SectionTitle } from '../components/UI.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
+
+const RunRateChart = lazy(() =>
+  import('../components/RunRateChart.jsx').then((m) => ({ default: m.RunRateChart }))
+);
 
 export default function PredictionsPage() {
   const { match, lastScoreFlashAt, initialLoading, apiError, refreshMatch } = useMatchSocket();
@@ -68,7 +72,9 @@ export default function PredictionsPage() {
           </div>
 
           <div className="space-y-5 lg:col-span-6">
-            <RunRateChart match={match} />
+            <Suspense fallback={<LoadingSpinner label="Loading chart..." />}>
+              <RunRateChart match={match} />
+            </Suspense>
             <LeaderboardPanel limit={10} />
           </div>
         </div>

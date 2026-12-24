@@ -138,26 +138,43 @@ class MatchWebSocketHub {
     });
 
     let replayedCount = 0;
+    const REPLAY_BATCH_SIZE = 100;
     try {
-      const missedBalls = await Ball.find({
-        matchId,
-        seq: { $gt: since },
-      })
-        .sort({ seq: 1 })
-        .lean();
+      let cursorSeq = since;
 
-      if (client.closed || ws.readyState !== WebSocket.OPEN) {
-        this.removeClientFromRoom(matchId, client);
-        return;
-      }
-
-      // Send historical missed balls in strict ascending order.
-      for (const ball of missedBalls) {
-        if (ball.seq > client.lastSentSeq) {
-          this.sendJson(ws, serializeBallMessage(ball));
-          client.lastSentSeq = ball.seq;
-          replayedCount += 1;
+      // Paginated replay delivers EVERY missed ball (no 300-ball cap!) without
+      // loading unbounded history into memory at once.
+      while (true) {
+        if (client.closed || ws.readyState !== WebSocket.OPEN) {
+          this.removeClientFromRoom(matchId, client);
+          return;
         }
+
+        const batch = await Ball.find({
+          matchId,
+          seq: { $gt: cursorSeq },
+        })
+          .sort({ seq: 1 })
+          .limit(REPLAY_BATCH_SIZE)
+          .lean();
+
+        if (client.closed || ws.readyState !== WebSocket.OPEN) {
+          this.removeClientFromRoom(matchId, client);
+          return;
+        }
+
+        if (batch.length === 0) break;
+
+        for (const ball of batch) {
+          if (ball.seq > client.lastSentSeq) {
+            this.sendJson(ws, serializeBallMessage(ball));
+            client.lastSentSeq = ball.seq;
+            replayedCount += 1;
+          }
+          cursorSeq = Math.max(cursorSeq, ball.seq);
+        }
+
+        if (batch.length < REPLAY_BATCH_SIZE) break;
       }
 
       // Synchronously drain live balls buffered during replay (zero race window).

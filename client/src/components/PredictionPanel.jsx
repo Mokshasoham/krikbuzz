@@ -11,28 +11,29 @@ const BUCKETS = ['0-5', '6-10', '11+'];
 
 export function PredictionPanel({ compact = false }) {
   const { isAuthenticated, isFan } = useAuth();
-  const { match, matchId, lastOverScoredToast } = useMatchSocket();
+  const { match, matchId, lastPredictionUpdateAt } = useMatchSocket();
 
+  const currentCycle = match?.cycle || 1;
   const currentInnings = match?.innings || 1;
+  const oversLimit = match?.oversPerInnings || 20;
   const maxStartedOver = match?.scoreboard?.maxStartedOver || 0;
-  const defaultNextOver = match?.scoreboard?.nextPredictableOver || Math.min(20, maxStartedOver + 1);
 
-  const [selectedInnings, setSelectedInnings] = useState(currentInnings);
-  const [selectedOver, setSelectedOver] = useState(defaultNextOver);
+  // Derive the single next valid unstarted over from server snapshot or live WS state
+  const nextTarget =
+    match?.scoreboard?.nextPredictionTarget !== undefined
+      ? match.scoreboard.nextPredictionTarget
+      : match?.status === 'completed'
+      ? null
+      : maxStartedOver < oversLimit
+      ? { innings: currentInnings, over: maxStartedOver + 1 }
+      : currentInnings === 1
+      ? { innings: 2, over: 1 }
+      : null;
+
   const [selectedBucket, setSelectedBucket] = useState('6-10');
   const [myPredictions, setMyPredictions] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error', text }
-
-  useEffect(() => {
-    setSelectedInnings((prev) => (prev < currentInnings ? currentInnings : prev));
-  }, [currentInnings]);
-
-  useEffect(() => {
-    if (defaultNextOver && selectedInnings === currentInnings && selectedOver <= maxStartedOver) {
-      setSelectedOver(defaultNextOver);
-    }
-  }, [currentInnings, defaultNextOver, maxStartedOver, selectedInnings, selectedOver]);
 
   const loadMyPredictions = useCallback(async () => {
     if (!isAuthenticated) {
@@ -47,38 +48,47 @@ export function PredictionPanel({ compact = false }) {
     }
   }, [isAuthenticated, matchId]);
 
+  // Reset UI feedback and bucket selection whenever match cycle or innings transitions.
   useEffect(() => {
+    setFeedback(null);
+    setSelectedBucket('6-10');
     loadMyPredictions();
-  }, [loadMyPredictions, lastOverScoredToast]);
+  }, [currentCycle, currentInnings, loadMyPredictions]);
 
-  const isOverLocked =
-    match?.status === 'completed' ||
-    selectedInnings < currentInnings ||
-    (selectedInnings === currentInnings && selectedOver <= maxStartedOver);
+  useEffect(() => {
+    if (lastPredictionUpdateAt) {
+      loadMyPredictions();
+    }
+  }, [lastPredictionUpdateAt, loadMyPredictions]);
 
-  const alreadyPredicted = myPredictions.some(
-    (p) =>
-      p.cycle === (match?.cycle || 1) &&
-      p.innings === selectedInnings &&
-      p.over === selectedOver
-  );
+  const noOpenOver = !nextTarget || match?.status === 'completed';
+
+  const alreadyPredicted = nextTarget
+    ? myPredictions.some(
+        (p) =>
+          p.cycle === currentCycle &&
+          p.innings === nextTarget.innings &&
+          p.over === nextTarget.over
+      )
+    : false;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!nextTarget) return;
     setFeedback(null);
     setSubmitting(true);
     try {
       await apiRequest(`/api/matches/${matchId}/predictions`, {
         method: 'POST',
         body: {
-          innings: Number(selectedInnings),
-          over: Number(selectedOver),
+          innings: nextTarget.innings,
+          over: nextTarget.over,
           bucket: selectedBucket,
         },
       });
       setFeedback({
         type: 'success',
-        text: `Locked in "${selectedBucket}" for Inn ${selectedInnings}, Over ${selectedOver}!`,
+        text: `Locked in "${selectedBucket}" for Inn ${nextTarget.innings}, Over ${nextTarget.over}!`,
       });
       await loadMyPredictions();
     } catch (err) {
@@ -125,39 +135,22 @@ export function PredictionPanel({ compact = false }) {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-          <div className="grid grid-cols-2 gap-2.5">
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-slate-400">Innings</span>
-              <select
-                value={selectedInnings}
-                onChange={(e) => setSelectedInnings(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none"
-              >
-                <option value={1} disabled={currentInnings > 1}>
-                  Innings 1
-                </option>
-                <option value={2}>Innings 2</option>
-              </select>
-            </label>
-
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-slate-400">
-                Over (Next: {defaultNextOver ?? '-'})
+          <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5">
+            <span className="text-xs font-medium text-slate-400">Next Open Over</span>
+            {nextTarget ? (
+              <span className="font-mono text-sm font-bold text-emerald-300 tabular-nums">
+                Cycle #{currentCycle} • Inn {nextTarget.innings}, Over {nextTarget.over}
               </span>
-              <input
-                type="number"
-                min={1}
-                max={20}
-                value={selectedOver}
-                onChange={(e) => setSelectedOver(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-sm text-white focus:border-emerald-400 focus:outline-none tabular-nums"
-              />
-            </label>
+            ) : (
+              <span className="text-xs font-semibold text-amber-300">Closed</span>
+            )}
           </div>
 
-          <fieldset>
+          <fieldset disabled={noOpenOver || alreadyPredicted}>
             <legend className="mb-1.5 text-[11px] font-medium text-slate-400">
-              Total runs in Over {selectedOver}
+              {nextTarget
+                ? `Total runs in Innings ${nextTarget.innings}, Over ${nextTarget.over}`
+                : 'No further overs open in this cycle'}
             </legend>
             <div className="grid grid-cols-3 gap-2">
               {BUCKETS.map((bucket) => {
@@ -167,7 +160,7 @@ export function PredictionPanel({ compact = false }) {
                     key={bucket}
                     type="button"
                     onClick={() => setSelectedBucket(bucket)}
-                    className={`rounded-xl border px-2 py-2.5 text-center transition ${
+                    className={`rounded-xl border px-2 py-2.5 text-center transition disabled:opacity-50 ${
                       active
                         ? 'border-emerald-400 bg-emerald-500/18 text-white shadow-[0_0_16px_rgba(16,185,129,0.2)]'
                         : 'border-slate-700/80 bg-slate-900/60 text-slate-300 hover:border-slate-600'
@@ -198,7 +191,7 @@ export function PredictionPanel({ compact = false }) {
 
           <button
             type="submit"
-            disabled={submitting || isOverLocked || alreadyPredicted}
+            disabled={submitting || noOpenOver || alreadyPredicted}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
           >
             {alreadyPredicted ? (
@@ -206,15 +199,15 @@ export function PredictionPanel({ compact = false }) {
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 Already Predicted
               </>
-            ) : isOverLocked ? (
+            ) : noOpenOver ? (
               <>
                 <Lock className="h-4 w-4" aria-hidden="true" />
-                Over Locked
+                No Open Over
               </>
             ) : submitting ? (
               'Submitting...'
             ) : (
-              `Lock Prediction (${selectedBucket})`
+              `Lock Innings ${nextTarget.innings}, Over ${nextTarget.over} (${selectedBucket})`
             )}
           </button>
         </form>
@@ -227,34 +220,41 @@ export function PredictionPanel({ compact = false }) {
             Your Recent Picks
           </p>
           <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-            {myPredictions.slice(0, compact ? 4 : 15).map((p) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/50 px-2.5 py-2 text-xs"
-              >
-                <span className="font-mono text-slate-300 tabular-nums">
-                  C{p.cycle} • I{p.innings} O{p.over}
-                </span>
-                <span className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-white">
-                  {p.bucket}
-                </span>
-                {p.scored ? (
-                  <span
-                    className={`font-mono font-bold tabular-nums ${
-                      p.points === 10
-                        ? 'text-emerald-400'
-                        : p.points === 3
-                        ? 'text-amber-300'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    +{p.points} ({p.actualRuns}r)
+            {myPredictions.slice(0, compact ? 4 : 15).map((p) => {
+              const isVoid = p.status === 'void';
+              return (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/50 px-2.5 py-2 text-xs"
+                >
+                  <span className="font-mono text-slate-300 tabular-nums">
+                    C{p.cycle} • I{p.innings} O{p.over}
                   </span>
-                ) : (
-                  <span className="text-[11px] text-sky-400">Pending</span>
-                )}
-              </div>
-            ))}
+                  <span className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-white">
+                    {p.bucket}
+                  </span>
+                  {isVoid ? (
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-400">
+                      Void
+                    </span>
+                  ) : p.scored ? (
+                    <span
+                      className={`font-mono font-bold tabular-nums ${
+                        p.points === 10
+                          ? 'text-emerald-400'
+                          : p.points === 3
+                          ? 'text-amber-300'
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      +{p.points} ({p.actualRuns}r)
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-sky-400">Pending</span>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

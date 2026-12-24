@@ -35,6 +35,9 @@ export async function askMatchQuestion({ matchId, question }) {
     target: stats.target,
     result: match.result,
     totalDeliveries: stats.totalDeliveries,
+    totalCycleRuns: stats.totalCycleRuns,
+    totalCycleLegalBalls: stats.totalCycleLegalBalls,
+    matchRunRate: stats.matchRunRate,
     currentScore: {
       battingTeam: stats.battingTeam,
       battingShortName: stats.battingShortName,
@@ -93,6 +96,7 @@ export async function askMatchQuestion({ matchId, question }) {
     groundedFacts: {
       cycle: groundedFacts.cycle,
       totalDeliveries: groundedFacts.totalDeliveries,
+      matchRunRate: groundedFacts.matchRunRate,
       currentScore: groundedFacts.currentScore,
       topScorer: groundedFacts.topScorer,
       topBowler: groundedFacts.topBowler,
