@@ -183,7 +183,7 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                 {match.format || 'T20'} • INN {sb.innings}
               </span>
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 font-mono text-[10px] text-zinc-400 tabular-nums">
-                C#{match.cycle || 1}
+                Match #{match.cycle || 1}
               </span>
               <span className="rounded-full border border-[#ffb800]/30 bg-[#ffb800]/[0.09] px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#ffd059] uppercase">
                 Simulated Match
@@ -505,7 +505,7 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                         animate={{ opacity: 1, scale: isLatest ? 1.08 : 1, x: 0 }}
                         exit={{ opacity: 0, scale: 0.6 }}
                         transition={SPRING_SNAPPY}
-                        title={`Seq #${item.seq}`}
+                        title={`Delivery ${item.badge ?? item.runs ?? 0}`}
                         className={`flex h-8 min-w-[2.1rem] items-center justify-center rounded-full border px-2 font-mono text-[11px] font-bold tabular-nums sm:h-9 sm:min-w-[2.3rem] sm:text-xs ${getBallBadgeTone(
                           item
                         )} ${isLatest ? 'ring-2 ring-[#c6ff00]/45 ring-offset-1 ring-offset-[#0a0c10]' : ''}`}

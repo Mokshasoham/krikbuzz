@@ -73,7 +73,7 @@ export default function SignupPage() {
           Create your fan account
         </h1>
         <p className="mt-1 text-xs text-zinc-400">
-          Public registration creates a standard fan role secured with bcrypt & JWT.
+          Predict upcoming overs, join live fan chat, and climb the match leaderboard.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">

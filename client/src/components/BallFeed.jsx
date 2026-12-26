@@ -12,7 +12,7 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
       <SectionTitle
         icon={Radio}
         title="Ball-by-Ball Commentary"
-        subtitle="Async commentary per delivery — Gemini AI or grounded template fallback"
+        subtitle="Live commentary updates for every delivery"
         action={
           displayBalls.length > 0 ? (
             <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 font-mono text-[10px] text-zinc-400 tabular-nums">
@@ -80,8 +80,6 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                         </p>
                         <div className="flex items-center gap-2 font-mono text-[10px] text-zinc-500 tabular-nums">
                           <span>INN {ball.innings}</span>
-                          <span className="text-zinc-700">•</span>
-                          <span>#{ball.seq}</span>
                         </div>
                       </div>
 
@@ -105,7 +103,7 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                             }`}
                           >
                             <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-                            {ball.commentarySource === 'gemini' ? 'Gemini AI' : 'Template Fallback'}
+                            {ball.commentarySource === 'gemini' ? 'AI Commentary' : 'Match Recap'}
                           </span>
                         )}
                         {ball.extraType && (

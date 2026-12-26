@@ -3,7 +3,7 @@ import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 
 const STATUS_STYLES = {
   live: {
-    label: 'LIVE WS',
+    label: 'LIVE',
     dot: 'bg-[#c6ff00] live-dot',
     pill: 'border-[#c6ff00]/30 bg-[#c6ff00]/[0.08] text-[#d6ff4d]',
     Icon: Wifi,
@@ -34,7 +34,7 @@ const STATUS_STYLES = {
   },
 };
 
-export function ConnectionBadge({ showSeq = true, compact = false }) {
+export function ConnectionBadge({ showSeq = false, compact = false }) {
   const { connectionStatus, lastSeq, forceReconnect } = useMatchSocket();
   const cfg = STATUS_STYLES[connectionStatus] || STATUS_STYLES.connecting;
   const Icon = cfg.Icon;
@@ -45,10 +45,10 @@ export function ConnectionBadge({ showSeq = true, compact = false }) {
       onClick={connectionStatus !== 'live' ? forceReconnect : undefined}
       title={
         connectionStatus === 'live'
-          ? `Connected to native WebSocket. Last sequence: #${lastSeq}`
-          : 'Click to reconnect WebSocket'
+          ? 'Connected to live match updates'
+          : 'Click to reconnect to live match updates'
       }
-      aria-label={`WebSocket status ${cfg.label}, sequence ${lastSeq}`}
+      aria-label={`Match feed status ${cfg.label}`}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] uppercase transition ${cfg.pill} ${
         connectionStatus !== 'live' ? 'cursor-pointer hover:brightness-115' : 'cursor-default'
       }`}

@@ -49,8 +49,8 @@ export function AskMatchPanel() {
       <SectionTitle
         icon={Sparkles}
         tone="lime"
-        title="Ask the Match AI"
-        subtitle="Grounded strictly in verified MongoDB match statistics"
+        title="Ask the Match"
+        subtitle="Instant answers strictly from live match statistics"
       />
 
       {!isAuthenticated ? (
@@ -58,10 +58,10 @@ export function AskMatchPanel() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[#c6ff00]/25 bg-[#c6ff00]/10 text-[#c6ff00]">
             <Bot className="h-6 w-6" aria-hidden="true" />
           </div>
-          <p className="mt-3 text-sm font-semibold text-white">Sign in to query live match data</p>
+          <p className="mt-3 text-sm font-semibold text-white">Sign in to ask live match stats</p>
           <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-zinc-400">
-            Every answer is calculated from persisted MongoDB deliveries. Unsupported questions are
-            explicitly refused.
+            Every answer is calculated strictly from recorded match deliveries. Off-topic questions
+            are declined automatically.
           </p>
           <Link
             to="/login"
@@ -133,7 +133,7 @@ export function AskMatchPanel() {
                 className="flex items-center gap-3 rounded-xl border border-[#c6ff00]/25 bg-[#c6ff00]/[0.05] px-4 py-3 text-xs text-[#dfff6e]"
               >
                 <Sparkles className="h-4 w-4 shrink-0 animate-pulse text-[#c6ff00]" aria-hidden="true" />
-                <span>Verifying MongoDB stats & formulating response</span>
+                <span>Checking live match statistics</span>
                 <TypingDots className="ml-auto" />
               </motion.div>
             )}
@@ -164,17 +164,14 @@ export function AskMatchPanel() {
                     {item.refused ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[#ffb800]/35 bg-[#ffb800]/12 px-2.5 py-0.5 font-semibold text-[#ffd15c]">
                         <ShieldOff className="h-3 w-3" aria-hidden="true" />
-                        Refused — Outside Stored Data
+                        Outside Match Coverage
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[#c6ff00]/30 bg-[#c6ff00]/12 px-2.5 py-0.5 font-semibold text-[#d6ff4d]">
                         <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                        Verified DB Grounding
+                        Verified Match Stat
                       </span>
                     )}
-                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-zinc-400">
-                      {item.source}
-                    </span>
                     {item.groundedFacts?.currentScore && (
                       <span className="rounded-full border border-[#00e5ff]/25 bg-[#00e5ff]/[0.08] px-2.5 py-0.5 font-mono text-[#75f2ff] tabular-nums">
                         {item.groundedFacts.currentScore.battingShortName}{' '}

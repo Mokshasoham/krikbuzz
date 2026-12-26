@@ -32,7 +32,7 @@ function ScorecardTable({ match }) {
         icon={Users}
         tone="cyan"
         title="Full Scorecard"
-        subtitle="Computed directly from persisted MongoDB deliveries"
+        subtitle="Live batting and bowling figures"
         action={
           <div className="flex rounded-lg border border-white/10 bg-[#090b0e] p-0.5 font-mono text-[11px]">
             {[1, 2].map((inn) => {

@@ -43,27 +43,18 @@ export default function ChatPage() {
 
               <div className="min-w-0 space-y-4 lg:col-span-4">
                 <Card className="p-4 sm:p-5">
-                  <SectionTitle icon={ShieldCheck} tone="lime" title="Gemini AI Moderation" />
+                  <SectionTitle icon={ShieldCheck} tone="lime" title="Community Guidelines" />
                   <p className="mt-3 text-xs leading-relaxed text-zinc-400">
-                    Every submitted message runs through server-side moderation before persistence or
-                    WebSocket broadcast. Abusive content is rejected with{' '}
-                    <code className="rounded bg-[#ff3b5c]/15 px-1 py-0.5 text-[#ff8fa3]">
-                      HTTP 422
-                    </code>{' '}
-                    and never saved.
+                    Keep the banter respectful and focused on the game. Abusive or offensive
+                    messages are automatically filtered and never posted to the match feed.
                   </p>
                 </Card>
 
                 <Card className="p-4 sm:p-5">
-                  <SectionTitle icon={Gauge} tone="amber" title="Rate Limiting" />
+                  <SectionTitle icon={Gauge} tone="amber" title="Fair-Play Pacing" />
                   <p className="mt-3 text-xs leading-relaxed text-zinc-400">
-                    A sliding-window limiter caps chat at{' '}
-                    <strong className="text-white">5 messages per user per 10 seconds</strong>.
-                    Excess requests receive{' '}
-                    <code className="rounded bg-[#ffb800]/15 px-1 py-0.5 text-[#ffd15c]">
-                      HTTP 429
-                    </code>{' '}
-                    with a <code>Retry-After</code> header.
+                    To keep the conversation readable for everyone during big moments, fans can post
+                    up to <strong className="text-white">5 messages every 10 seconds</strong>.
                   </p>
                 </Card>
               </div>

@@ -7,7 +7,7 @@ import { Card, ErrorBanner, SectionTitle } from '../components/UI.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 
 export default function AskMatchPage() {
-  const { match, currentCycleBalls, lastSeq, lastScoreFlashAt, initialLoading, apiError, refreshMatch } =
+  const { match, currentCycleBalls, lastScoreFlashAt, initialLoading, apiError, refreshMatch } =
     useMatchSocket();
 
   return (
@@ -15,7 +15,7 @@ export default function AskMatchPage() {
       <div className="space-y-5">
         <div>
           <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-[#c6ff00] uppercase">
-            Verified AI Assistant
+            Match Assistant
           </p>
           <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
             Ask the Match
@@ -43,16 +43,17 @@ export default function AskMatchPage() {
 
               <div className="min-w-0 space-y-4 lg:col-span-4">
                 <Card className="p-4 sm:p-5">
-                  <SectionTitle icon={Database} tone="cyan" title="Live Grounded Facts" />
+                  <SectionTitle icon={Database} tone="cyan" title="Live Match Snapshot" />
                   <dl className="mt-4 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
-                      <dt className="text-zinc-500">Latest Stream Seq</dt>
+                      <dt className="text-zinc-500">Current Score</dt>
                       <dd className="font-mono font-bold text-[#c6ff00] tabular-nums">
-                        #{lastSeq}
+                        {match?.scoreboard?.battingShortName} {match?.scoreboard?.runs ?? 0}/
+                        {match?.scoreboard?.wickets ?? 0} ({match?.scoreboard?.overs ?? '0.0'})
                       </dd>
                     </div>
                     <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
-                      <dt className="text-zinc-500">Stored Deliveries</dt>
+                      <dt className="text-zinc-500">Deliveries Bowled</dt>
                       <dd className="font-mono font-bold text-white tabular-nums">
                         {match?.scoreboard?.totalDeliveries ?? 0}
                       </dd>
@@ -87,8 +88,8 @@ export default function AskMatchPage() {
                     </div>
                   </dl>
                   <p className="mt-4 text-[11px] leading-relaxed text-zinc-500">
-                    Gemini only phrases natural-language answers from these backend-calculated facts.
-                    Questions outside stored match data are refused.
+                    Answers are drawn exclusively from the official live match figures above.
+                    Off-topic questions outside match stats are politely declined.
                   </p>
                 </Card>
               </div>

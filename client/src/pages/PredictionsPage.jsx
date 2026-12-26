@@ -86,8 +86,8 @@ export default function PredictionsPage() {
                     <li className="flex items-start gap-2">
                       <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00e5ff]" aria-hidden="true" />
                       <span>
-                        Predictions lock the instant ball 1 of the over is persisted. Unique MongoDB
-                        indexes prevent duplicates and double scoring.
+                        Predictions lock the instant ball 1 of the over is bowled. Only one pick per
+                        fan is allowed for each innings and over.
                       </span>
                     </li>
                   </ul>

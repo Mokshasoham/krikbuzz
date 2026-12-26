@@ -105,7 +105,7 @@ export default function LeaderboardPage() {
                     </div>
                     <p className="pt-1 text-[11px] leading-relaxed text-zinc-500">
                       Tie-breakers rank fans by exact hits first, then adjacent hits, then name.
-                      Atomic MongoDB guards prevent double scoring.
+                      Standings update automatically after every completed over.
                     </p>
                   </div>
                 </Card>

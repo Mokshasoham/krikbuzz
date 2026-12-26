@@ -144,7 +144,7 @@ export function PredictionPanel({ compact = false }) {
             </span>
             {nextTarget ? (
               <span className="font-mono text-xs font-bold text-[#c6ff00] tabular-nums">
-                C#{currentCycle} • INN {nextTarget.innings} • OV {nextTarget.over}
+                INN {nextTarget.innings} • OVER {nextTarget.over}
               </span>
             ) : (
               <span className="font-mono text-xs font-bold text-[#ffb800] uppercase">Closed</span>

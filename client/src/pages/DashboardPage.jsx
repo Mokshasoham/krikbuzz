@@ -1,10 +1,9 @@
-import { Activity, Award, Radio, Sparkles, Target, Trophy } from 'lucide-react';
+import { Award, Crosshair, Radio, Sparkles, Target, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BallFeed } from '../components/BallFeed.jsx';
 import { Layout } from '../components/Layout.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
 import {
-  AnimatedNumber,
   ScoreboardSkeleton,
   StaggerGroup,
   StaggerItem,
@@ -21,8 +20,6 @@ export default function DashboardPage() {
     match,
     currentCycleBalls,
     leaderboard,
-    lastSeq,
-    replayedCount,
     initialLoading,
     apiError,
     lastScoreFlashAt,
@@ -104,14 +101,16 @@ export default function DashboardPage() {
               <StaggerItem>
                 <Card className="p-4 transition hover:border-[#00e5ff]/30">
                   <div className="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-                    <Activity className="h-3.5 w-3.5 text-[#00e5ff]" aria-hidden="true" />
-                    <span>Stream Sequence</span>
+                    <Crosshair className="h-3.5 w-3.5 text-[#00e5ff]" aria-hidden="true" />
+                    <span>Top Bowler</span>
                   </div>
-                  <p className="font-score mt-2 text-3xl font-bold leading-none text-white tabular-nums">
-                    #<AnimatedNumber value={lastSeq} />
+                  <p className="font-display mt-2 truncate text-lg font-bold leading-tight text-white">
+                    {match?.topBowler?.name || 'TBD'}
                   </p>
                   <p className="mt-1 font-mono text-[10px] text-zinc-500 tabular-nums">
-                    {replayedCount} replayed via WS
+                    {match?.topBowler
+                      ? `${match.topBowler.wickets}-${match.topBowler.runsConceded} (${match.topBowler.overs})`
+                      : 'Waiting for wickets'}
                   </p>
                 </Card>
               </StaggerItem>
