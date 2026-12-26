@@ -20,7 +20,7 @@ export default function PredictionsPage() {
     <Layout>
       <div className="space-y-5">
         <div>
-          <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-[#c6ff00] uppercase">
+          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-emerald-400 uppercase">
             Next-Over Game
           </p>
           <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -47,44 +47,44 @@ export default function PredictionsPage() {
                 <PredictionPanel />
 
                 <Card className="p-4 sm:p-5">
-                  <SectionTitle icon={Info} tone="cyan" title="Scoring Rules" />
+                  <SectionTitle icon={Info} tone="sky" title="Scoring Rules" />
                   <div className="mt-4 grid grid-cols-3 gap-2">
-                    <div className="rounded-lg border border-[#c6ff00]/25 bg-[#c6ff00]/[0.06] p-3 text-center">
-                      <p className="font-score text-2xl font-bold text-[#c6ff00]">+10</p>
-                      <p className="mt-0.5 text-[10px] font-semibold text-zinc-300 uppercase">
+                    <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 text-center">
+                      <p className="font-score text-2xl font-bold text-emerald-400">+10</p>
+                      <p className="mt-0.5 text-[10px] font-semibold text-slate-300 uppercase">
                         Exact
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#ffb800]/25 bg-[#ffb800]/[0.06] p-3 text-center">
-                      <p className="font-score text-2xl font-bold text-[#ffb800]">+3</p>
-                      <p className="mt-0.5 text-[10px] font-semibold text-zinc-300 uppercase">
-                        Adjacent
+                    <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-center">
+                      <p className="font-score text-2xl font-bold text-amber-400">+3</p>
+                      <p className="mt-0.5 text-[10px] font-semibold text-slate-300 uppercase">
+                        Close
                       </p>
                     </div>
-                    <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-center">
-                      <p className="font-score text-2xl font-bold text-zinc-500">0</p>
-                      <p className="mt-0.5 text-[10px] font-semibold text-zinc-400 uppercase">
+                    <div className="rounded-lg border border-slate-700 bg-slate-800/60 p-3 text-center">
+                      <p className="font-score text-2xl font-bold text-slate-400">0</p>
+                      <p className="mt-0.5 text-[10px] font-semibold text-slate-400 uppercase">
                         Miss
                       </p>
                     </div>
                   </div>
-                  <ul className="mt-4 space-y-2 text-xs leading-relaxed text-zinc-400">
+                  <ul className="mt-4 space-y-2 text-xs leading-relaxed text-slate-400">
                     <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c6ff00]" aria-hidden="true" />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
                       <span>
                         Exact bucket includes all extras scored in that over (e.g.{' '}
-                        <code className="text-[#c6ff00]">6-10</code> matches 6, 7, 8, 9, or 10).
+                        <code className="text-emerald-300">6-10</code> matches 6, 7, 8, 9, or 10).
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ffb800]" aria-hidden="true" />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
                       <span>
                         Adjacent buckets: <code>0-5</code> ↔ <code>6-10</code> and{' '}
                         <code>6-10</code> ↔ <code>11+</code>.
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00e5ff]" aria-hidden="true" />
+                      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" aria-hidden="true" />
                       <span>
                         Predictions lock the instant ball 1 of the over is bowled. Only one pick per
                         fan is allowed for each innings and over.

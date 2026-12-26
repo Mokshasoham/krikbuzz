@@ -17,7 +17,7 @@ export function ChatPanel({ tall = false }) {
   const [error, setError] = useState(null);
   const scrollContainerRef = useRef(null);
 
-  // Scroll strictly inside the chat container (never yank the outer page viewport)
+  // Scroll strictly inside the chat box (never yank the outer page viewport)
   useEffect(() => {
     const el = scrollContainerRef.current;
     if (el) {
@@ -52,23 +52,22 @@ export function ChatPanel({ tall = false }) {
     <Card className="flex flex-col p-4 sm:p-5">
       <SectionTitle
         icon={MessageSquare}
-        tone="cyan"
+        tone="sky"
         title="Live Fan Chat"
-        subtitle="AI-moderated • Max 5 messages / 10s"
+        subtitle="Moderated • Up to 5 messages / 10s"
         action={
           messages.length > 0 ? (
-            <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-zinc-400 tabular-nums">
+            <span className="rounded-full border border-slate-700 bg-slate-800/70 px-2 py-0.5 font-mono text-[10px] text-slate-300 tabular-nums">
               {messages.length}
             </span>
           ) : null
         }
       />
 
-      {/* Strict fixed scrollable height preserved so chat never stretches the page */}
       <div
         ref={scrollContainerRef}
         aria-live="polite"
-        className={`mt-4 min-h-0 space-y-2 overflow-y-auto overscroll-contain rounded-lg border border-white/[0.06] bg-[#08090c] p-2.5 ${
+        className={`mt-4 min-h-0 space-y-2 overflow-y-auto overscroll-contain rounded-lg border border-slate-800 bg-[#0c1017] p-2.5 ${
           tall ? 'h-[420px] max-h-[420px]' : 'h-[280px] max-h-[280px]'
         }`}
       >
@@ -77,7 +76,7 @@ export function ChatPanel({ tall = false }) {
             <EmptyState
               icon={MessageSquare}
               title="Chat is quiet"
-              description="Start the conversation! Messages are AI-moderated in real time."
+              description="Start the conversation! Messages are moderated in real time."
             />
           </div>
         ) : (
@@ -87,31 +86,31 @@ export function ChatPanel({ tall = false }) {
               return (
                 <motion.div
                   key={msg.id}
-                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2, ease: BROADCAST_EASE }}
+                  transition={{ duration: 0.18, ease: BROADCAST_EASE }}
                   className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                 >
                   <div
                     className={`max-w-[88%] rounded-xl border px-3 py-2 ${
                       isMine
-                        ? 'border-[#c6ff00]/35 bg-[#c6ff00]/[0.09] text-zinc-100'
+                        ? 'border-emerald-500/35 bg-emerald-500/12 text-slate-100'
                         : msg.userRole === 'admin'
-                        ? 'border-[#00e5ff]/35 bg-[#00e5ff]/[0.09] text-zinc-100'
-                        : 'border-white/[0.07] bg-[#111318] text-zinc-200'
+                        ? 'border-sky-500/35 bg-sky-500/12 text-slate-100'
+                        : 'border-slate-800 bg-[#151b26] text-slate-200'
                     }`}
                   >
                     <div className="mb-0.5 flex items-center gap-2 text-[10px]">
                       <span className="font-semibold text-white">
                         {msg.userName}
                         {msg.userRole === 'admin' && (
-                          <span className="ml-1 rounded bg-[#00e5ff]/20 px-1 py-0.5 font-mono text-[8px] font-bold text-[#66f0ff] uppercase">
+                          <span className="ml-1 rounded bg-sky-500/25 px-1 py-0.5 font-mono text-[8px] font-bold text-sky-300 uppercase">
                             Admin
                           </span>
                         )}
                       </span>
-                      <span className="font-mono text-[9px] text-zinc-500 tabular-nums">
+                      <span className="font-mono text-[9px] text-slate-500 tabular-nums">
                         {formatClockTime(msg.createdAt)}
                       </span>
                     </div>
@@ -133,13 +132,13 @@ export function ChatPanel({ tall = false }) {
             role="alert"
             className={`mt-2.5 flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
               error.status === 422
-                ? 'border-[#ff3b5c]/40 bg-[#ff3b5c]/10 text-rose-200'
-                : 'border-[#ffb800]/40 bg-[#ffb800]/10 text-amber-200'
+                ? 'border-red-500/35 bg-red-500/10 text-red-200'
+                : 'border-amber-500/35 bg-amber-500/10 text-amber-200'
             }`}
           >
             <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
-              {error.status === 422 ? 'Blocked by AI Moderation: ' : ''}
+              {error.status === 422 ? 'Blocked by Moderation: ' : ''}
               {error.message}
             </span>
           </motion.div>
@@ -153,25 +152,25 @@ export function ChatPanel({ tall = false }) {
             value={text}
             maxLength={500}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Drop a live reaction..."
+            placeholder="Share your reaction..."
             aria-label="Chat message"
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0c0e12] px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-[#c6ff00]/60 focus:outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#0f131b] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
           />
           <motion.button
             type="submit"
             whileTap={{ scale: 0.96 }}
             disabled={sending || !text.trim()}
             aria-label="Send message"
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#c6ff00] px-3.5 py-2 text-xs font-bold text-[#050506] uppercase transition hover:bg-[#d5ff38] disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:text-zinc-500"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white uppercase transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Send</span>
           </motion.button>
         </form>
       ) : (
-        <div className="mt-3 flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#090b0e] px-3.5 py-2.5 text-xs text-zinc-400">
+        <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-800 bg-[#0f131b] px-3.5 py-2.5 text-xs text-slate-400">
           <span>Sign in to join the live match chat.</span>
-          <Link to="/login" className="font-semibold text-[#c6ff00] hover:underline">
+          <Link to="/login" className="font-semibold text-emerald-400 hover:underline">
             Log in
           </Link>
         </div>

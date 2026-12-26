@@ -15,7 +15,7 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
         subtitle="Live commentary updates for every delivery"
         action={
           displayBalls.length > 0 ? (
-            <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 font-mono text-[10px] text-zinc-400 tabular-nums">
+            <span className="rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 font-mono text-[10px] text-slate-300 tabular-nums">
               {displayBalls.length} shown
             </span>
           ) : null
@@ -27,7 +27,7 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
           <EmptyState
             icon={Radio}
             title="Awaiting next delivery"
-            description="The continuous demo match simulator persists and streams a new ball every few seconds."
+            description="Live ball-by-ball updates will appear here automatically."
           />
         ) : (
           <AnimatePresence initial={false}>
@@ -38,24 +38,24 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
               const isWicket = Boolean(ball.wicket);
 
               const accentBorder = isWicket
-                ? 'border-[#ff3b5c]/35 bg-[#ff3b5c]/[0.04]'
+                ? 'border-red-500/35 bg-red-500/[0.04]'
                 : isBoundarySix
-                ? 'border-[#c6ff00]/35 bg-[#c6ff00]/[0.04]'
+                ? 'border-emerald-500/35 bg-emerald-500/[0.04]'
                 : isBoundaryFour
-                ? 'border-[#00e5ff]/30 bg-[#00e5ff]/[0.035]'
+                ? 'border-sky-500/35 bg-sky-500/[0.04]'
                 : isLatest
-                ? 'border-[#c6ff00]/22 bg-white/[0.03]'
-                : 'border-white/[0.06] bg-[#090b0e]/80';
+                ? 'border-slate-600 bg-[#171d28]'
+                : 'border-slate-800/90 bg-[#0f131b]';
 
               return (
                 <motion.article
                   key={ball.seq}
                   layout="position"
-                  initial={{ opacity: 0, y: -12, scale: 0.99 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.25, ease: BROADCAST_EASE }}
-                  className={`rounded-xl border p-3 transition-colors hover:border-white/15 ${accentBorder}`}
+                  transition={{ duration: 0.24, ease: BROADCAST_EASE }}
+                  className={`rounded-xl border p-3 transition-colors hover:border-slate-700 ${accentBorder}`}
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex shrink-0 flex-col items-center gap-1">
@@ -66,7 +66,7 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                       >
                         {ball.badge ?? ball.runs ?? 0}
                       </span>
-                      <span className="font-mono text-[10px] font-medium text-zinc-500 tabular-nums">
+                      <span className="font-mono text-[10px] font-medium text-slate-500 tabular-nums">
                         {getBallOverLabel(ball)}
                       </span>
                     </div>
@@ -75,19 +75,19 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <p className="text-xs font-semibold text-white">
                           {ball.bowler}{' '}
-                          <span className="font-normal text-zinc-500">to</span>{' '}
+                          <span className="font-normal text-slate-400">to</span>{' '}
                           {ball.batter}
                         </p>
-                        <div className="flex items-center gap-2 font-mono text-[10px] text-zinc-500 tabular-nums">
+                        <div className="flex items-center gap-2 font-mono text-[10px] text-slate-500 tabular-nums">
                           <span>INN {ball.innings}</span>
                         </div>
                       </div>
 
-                      <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {ball.commentary ? (
                           ball.commentary
                         ) : (
-                          <span className="inline-flex items-center gap-2 italic text-zinc-500">
+                          <span className="inline-flex items-center gap-2 italic text-slate-500">
                             Generating commentary <TypingDots />
                           </span>
                         )}
@@ -98,8 +98,8 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                           <span
                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${
                               ball.commentarySource === 'gemini'
-                                ? 'border-[#c6ff00]/30 bg-[#c6ff00]/10 text-[#d8ff52]'
-                                : 'border-white/10 bg-white/[0.04] text-zinc-400'
+                                ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+                                : 'border-slate-700 bg-slate-800/70 text-slate-400'
                             }`}
                           >
                             <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
@@ -107,12 +107,12 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                           </span>
                         )}
                         {ball.extraType && (
-                          <span className="rounded-full border border-[#ffb800]/30 bg-[#ffb800]/10 px-2 py-0.5 font-mono uppercase text-[#ffd059]">
+                          <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono uppercase text-amber-300">
                             {ball.extraType} (+{ball.extras})
                           </span>
                         )}
                         {isWicket && (
-                          <span className="rounded-full border border-[#ff3b5c]/35 bg-[#ff3b5c]/14 px-2 py-0.5 font-mono font-bold uppercase text-[#ff7a92]">
+                          <span className="rounded-full border border-red-500/35 bg-red-500/15 px-2 py-0.5 font-mono font-bold uppercase text-red-300">
                             OUT • {ball.wicketType}
                           </span>
                         )}

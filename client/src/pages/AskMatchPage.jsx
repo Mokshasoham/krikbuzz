@@ -14,7 +14,7 @@ export default function AskMatchPage() {
     <Layout>
       <div className="space-y-5">
         <div>
-          <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-[#c6ff00] uppercase">
+          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-emerald-400 uppercase">
             Match Assistant
           </p>
           <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -43,51 +43,51 @@ export default function AskMatchPage() {
 
               <div className="min-w-0 space-y-4 lg:col-span-4">
                 <Card className="p-4 sm:p-5">
-                  <SectionTitle icon={Database} tone="cyan" title="Live Match Snapshot" />
+                  <SectionTitle icon={Database} tone="sky" title="Live Match Snapshot" />
                   <dl className="mt-4 space-y-2.5 text-xs">
-                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
-                      <dt className="text-zinc-500">Current Score</dt>
-                      <dd className="font-mono font-bold text-[#c6ff00] tabular-nums">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                      <dt className="text-slate-400">Current Score</dt>
+                      <dd className="font-mono font-bold text-emerald-400 tabular-nums">
                         {match?.scoreboard?.battingShortName} {match?.scoreboard?.runs ?? 0}/
                         {match?.scoreboard?.wickets ?? 0} ({match?.scoreboard?.overs ?? '0.0'})
                       </dd>
                     </div>
-                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
-                      <dt className="text-zinc-500">Deliveries Bowled</dt>
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                      <dt className="text-slate-400">Deliveries Bowled</dt>
                       <dd className="font-mono font-bold text-white tabular-nums">
                         {match?.scoreboard?.totalDeliveries ?? 0}
                       </dd>
                     </div>
-                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
-                      <dt className="text-zinc-500">Top Scorer</dt>
-                      <dd className="font-semibold text-[#c6ff00]">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                      <dt className="text-slate-400">Top Scorer</dt>
+                      <dd className="font-semibold text-emerald-400">
                         {match?.topScorer
                           ? `${match.topScorer.name} (${match.topScorer.runs})`
                           : 'None yet'}
                       </dd>
                     </div>
-                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
-                      <dt className="text-zinc-500">Top Bowler</dt>
-                      <dd className="font-semibold text-[#00e5ff]">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                      <dt className="text-slate-400">Top Bowler</dt>
+                      <dd className="font-semibold text-sky-400">
                         {match?.topBowler
                           ? `${match.topBowler.name} (${match.topBowler.wickets}w)`
                           : 'None yet'}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between">
-                      <dt className="text-zinc-500">Boundaries (4s / 6s)</dt>
+                      <dt className="text-slate-400">Boundaries (4s / 6s)</dt>
                       <dd className="font-mono font-semibold text-white tabular-nums">
-                        <span className="text-[#00e5ff]">
+                        <span className="text-sky-400">
                           {match?.scoreboard?.boundaries?.fours ?? 0}
                         </span>
-                        <span className="mx-1 text-zinc-600">/</span>
-                        <span className="text-[#c6ff00]">
+                        <span className="mx-1 text-slate-600">/</span>
+                        <span className="text-emerald-400">
                           {match?.scoreboard?.boundaries?.sixes ?? 0}
                         </span>
                       </dd>
                     </div>
                   </dl>
-                  <p className="mt-4 text-[11px] leading-relaxed text-zinc-500">
+                  <p className="mt-4 text-[11px] leading-relaxed text-slate-400">
                     Answers are drawn exclusively from the official live match figures above.
                     Off-topic questions outside match stats are politely declined.
                   </p>

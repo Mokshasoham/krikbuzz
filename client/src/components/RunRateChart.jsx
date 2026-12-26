@@ -19,18 +19,18 @@ export function RunRateChart({ match }) {
     <Card className="p-4 sm:p-5">
       <SectionTitle
         icon={BarChart3}
-        tone="cyan"
+        tone="sky"
         title="Over-by-Over Runs & Run Rate"
         subtitle={`Innings ${activeInnings} scoring momentum`}
         action={
           overSummary.length > 0 ? (
-            <div className="flex items-center gap-3 font-mono text-[10px] text-zinc-400">
+            <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-sm bg-[#c6ff00]" />
+                <span className="h-2 w-2 rounded-sm bg-emerald-500" />
                 Runs
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#00e5ff]" />
+                <span className="h-2 w-2 rounded-full bg-sky-400" />
                 RPO
               </span>
             </div>
@@ -48,37 +48,36 @@ export function RunRateChart({ match }) {
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={overSummary} margin={{ top: 8, right: 4, left: -22, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" vertical={false} />
               <XAxis
                 dataKey="over"
-                tick={{ fill: '#71717a', fontSize: 10, fontFamily: 'JetBrains Mono' }}
-                axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
+                tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                axisLine={{ stroke: 'rgba(148,163,184,0.18)' }}
                 tickLine={false}
                 tickFormatter={(val) => `O${val}`}
               />
               <YAxis
                 yAxisId="left"
-                tick={{ fill: '#71717a', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'JetBrains Mono' }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 yAxisId="right"
                 orientation="right"
-                tick={{ fill: '#00e5ff', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                tick={{ fill: '#38bdf8', fontSize: 10, fontFamily: 'JetBrains Mono' }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                cursor={{ fill: 'rgba(148,163,184,0.06)' }}
                 contentStyle={{
-                  backgroundColor: '#0b0d11',
-                  borderColor: 'rgba(255,255,255,0.14)',
-                  borderRadius: '0.625rem',
+                  backgroundColor: '#131821',
+                  borderColor: 'rgba(148,163,184,0.25)',
+                  borderRadius: '0.5rem',
                   fontSize: '12px',
                   fontFamily: 'JetBrains Mono',
-                  color: '#f4f4f5',
-                  boxShadow: '0 12px 32px rgba(0,0,0,0.65)',
+                  color: '#f8fafc',
                 }}
                 formatter={(value, name) => [
                   name === 'runs' ? `${value} runs` : `${value} RPO`,
@@ -89,8 +88,7 @@ export function RunRateChart({ match }) {
               <Bar
                 yAxisId="left"
                 dataKey="runs"
-                fill="#c6ff00"
-                fillOpacity={0.85}
+                fill="#16a34a"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={24}
               />
@@ -98,10 +96,10 @@ export function RunRateChart({ match }) {
                 yAxisId="right"
                 type="monotone"
                 dataKey="runRate"
-                stroke="#00e5ff"
+                stroke="#38bdf8"
                 strokeWidth={2.2}
-                dot={{ r: 2.5, fill: '#050506', stroke: '#00e5ff', strokeWidth: 2 }}
-                activeDot={{ r: 5, fill: '#00e5ff', stroke: '#050506', strokeWidth: 2 }}
+                dot={{ r: 2.5, fill: '#131821', stroke: '#38bdf8', strokeWidth: 2 }}
+                activeDot={{ r: 5, fill: '#38bdf8', stroke: '#131821', strokeWidth: 2 }}
               />
             </ComposedChart>
           </ResponsiveContainer>

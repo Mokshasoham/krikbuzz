@@ -90,7 +90,7 @@ export default function AdminDashboardPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.16em] text-[#00e5ff] uppercase">
+            <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.14em] text-sky-400 uppercase">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Restricted Admin Console
             </p>
@@ -106,7 +106,7 @@ export default function AdminDashboardPage() {
                   initial={{ opacity: 0, x: 8 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0 }}
-                  className="rounded-lg border border-[#c6ff00]/30 bg-[#c6ff00]/10 px-3 py-1.5 font-mono text-[11px] text-[#d6ff4d]"
+                  className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] text-emerald-300"
                 >
                   {toast}
                 </motion.span>
@@ -115,7 +115,7 @@ export default function AdminDashboardPage() {
             <button
               type="button"
               onClick={loadOverview}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.07]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               Refresh
@@ -130,130 +130,127 @@ export default function AdminDashboardPage() {
         ) : (
           overview && (
             <>
-              {/* Simulator Controls Panel */}
-              <Card className="relative overflow-hidden p-5">
-                <div
-                  aria-hidden="true"
-                  className="absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-[#00e5ff] via-[#c6ff00]/60 to-transparent"
-                />
-                <SectionTitle
-                  icon={Activity}
-                  tone="cyan"
-                  title="Demo Match Simulator"
-                  subtitle={`Match ID: demo • Cycle #${overview.match.cycle} • Interval: ${overview.simulator.intervalMs}ms`}
-                  action={
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] font-bold tracking-[0.12em] uppercase ${
-                        overview.simulator.running
-                          ? 'border-[#c6ff00]/35 bg-[#c6ff00]/12 text-[#d6ff4d]'
-                          : 'border-[#ffb800]/35 bg-[#ffb800]/12 text-[#ffd15c]'
-                      }`}
-                    >
+              <Card className="overflow-hidden">
+                <div aria-hidden="true" className="h-[3px] w-full bg-sky-600" />
+                <div className="p-5">
+                  <SectionTitle
+                    icon={Activity}
+                    tone="sky"
+                    title="Demo Match Simulator"
+                    subtitle={`Match ID: demo • Cycle #${overview.match.cycle} • Interval: ${overview.simulator.intervalMs}ms`}
+                    action={
                       <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          overview.simulator.running ? 'bg-[#c6ff00] live-dot' : 'bg-[#ffb800]'
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] font-bold tracking-[0.1em] uppercase ${
+                          overview.simulator.running
+                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                            : 'border-amber-500/30 bg-amber-500/10 text-amber-400'
                         }`}
-                      />
-                      {overview.simulator.running ? 'RUNNING' : 'PAUSED'}
-                    </span>
-                  }
-                />
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            overview.simulator.running ? 'bg-emerald-500 live-dot' : 'bg-amber-400'
+                          }`}
+                        />
+                        {overview.simulator.running ? 'RUNNING' : 'PAUSED'}
+                      </span>
+                    }
+                  />
 
-                <div className="mt-4 flex flex-wrap gap-2.5">
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.97 }}
-                    disabled={Boolean(busyAction) || overview.simulator.running}
-                    onClick={() => handleSimAction('start')}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#c6ff00] px-4 py-2 text-xs font-bold text-[#050506] uppercase transition hover:bg-[#d5ff38] disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:text-zinc-500"
-                  >
-                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                    Start / Resume
-                  </motion.button>
+                  <div className="mt-4 flex flex-wrap gap-2.5">
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.97 }}
+                      disabled={Boolean(busyAction) || overview.simulator.running}
+                      onClick={() => handleSimAction('start')}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white uppercase transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
+                    >
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      Start / Resume
+                    </motion.button>
 
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.97 }}
-                    disabled={Boolean(busyAction) || !overview.simulator.running}
-                    onClick={() => handleSimAction('pause')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#ffb800]/40 bg-[#ffb800]/12 px-4 py-2 text-xs font-bold text-[#ffd15c] uppercase transition hover:bg-[#ffb800]/20 disabled:cursor-not-allowed disabled:border-white/8 disabled:bg-zinc-900/60 disabled:text-zinc-600"
-                  >
-                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                    Pause
-                  </motion.button>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.97 }}
+                      disabled={Boolean(busyAction) || !overview.simulator.running}
+                      onClick={() => handleSimAction('pause')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/12 px-4 py-2 text-xs font-semibold text-amber-300 uppercase transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:border-slate-800 disabled:bg-slate-900 disabled:text-slate-500"
+                    >
+                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                      Pause
+                    </motion.button>
 
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.97 }}
-                    disabled={Boolean(busyAction)}
-                    onClick={() => handleSimAction('step')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#00e5ff]/40 bg-[#00e5ff]/12 px-4 py-2 text-xs font-bold text-[#75f2ff] uppercase transition hover:bg-[#00e5ff]/20 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
-                    Simulate Next Ball
-                  </motion.button>
-                </div>
-
-                {overview.simulator.timing && (
-                  <div className="mt-4 flex flex-wrap gap-2 border-t border-white/[0.07] pt-3.5 font-mono text-[10px] text-zinc-400">
-                    <span className="rounded-md border border-white/10 bg-[#090b0e] px-2.5 py-1">
-                      Phase:{' '}
-                      <strong className="text-[#c6ff00] uppercase">
-                        {overview.simulator.phase || (overview.simulator.running ? 'live' : 'paused')}
-                      </strong>
-                    </span>
-                    <span className="rounded-md border border-white/10 bg-[#090b0e] px-2.5 py-1">
-                      Ball:{' '}
-                      <strong className="text-white">
-                        {(overview.simulator.timing.intervalMs / 1000).toFixed(1)}s
-                      </strong>
-                    </span>
-                    <span className="rounded-md border border-[#00e5ff]/20 bg-[#00e5ff]/[0.05] px-2.5 py-1">
-                      4:{' '}
-                      <strong className="text-[#66f0ff]">
-                        +{(overview.simulator.timing.fourDelayMs / 1000).toFixed(0)}s
-                      </strong>
-                    </span>
-                    <span className="rounded-md border border-[#c6ff00]/20 bg-[#c6ff00]/[0.05] px-2.5 py-1">
-                      6:{' '}
-                      <strong className="text-[#d6ff4d]">
-                        +{(overview.simulator.timing.sixDelayMs / 1000).toFixed(0)}s
-                      </strong>
-                    </span>
-                    <span className="rounded-md border border-[#ff3b5c]/25 bg-[#ff3b5c]/[0.06] px-2.5 py-1">
-                      W:{' '}
-                      <strong className="text-[#ff8aa0]">
-                        +{(overview.simulator.timing.wicketDelayMs / 1000).toFixed(0)}s
-                      </strong>
-                    </span>
-                    <span className="rounded-md border border-white/10 bg-[#090b0e] px-2.5 py-1">
-                      Over Break:{' '}
-                      <strong className="text-white">
-                        {(overview.simulator.timing.overBreakMs / 1000).toFixed(0)}s
-                      </strong>
-                    </span>
-                    <span className="rounded-md border border-white/10 bg-[#090b0e] px-2.5 py-1">
-                      Innings Break:{' '}
-                      <strong className="text-white">
-                        {(overview.simulator.timing.inningsBreakMs / 1000).toFixed(0)}s
-                      </strong>
-                    </span>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.97 }}
+                      disabled={Boolean(busyAction)}
+                      onClick={() => handleSimAction('step')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/12 px-4 py-2 text-xs font-semibold text-sky-300 uppercase transition hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                      Simulate Next Ball
+                    </motion.button>
                   </div>
-                )}
+
+                  {overview.simulator.timing && (
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-800 pt-3.5 font-mono text-[10px] text-slate-400">
+                      <span className="rounded-md border border-slate-800 bg-[#0f131b] px-2.5 py-1">
+                        Phase:{' '}
+                        <strong className="text-emerald-400 uppercase">
+                          {overview.simulator.phase || (overview.simulator.running ? 'live' : 'paused')}
+                        </strong>
+                      </span>
+                      <span className="rounded-md border border-slate-800 bg-[#0f131b] px-2.5 py-1">
+                        Ball:{' '}
+                        <strong className="text-white">
+                          {(overview.simulator.timing.intervalMs / 1000).toFixed(1)}s
+                        </strong>
+                      </span>
+                      <span className="rounded-md border border-sky-500/25 bg-sky-500/10 px-2.5 py-1">
+                        4:{' '}
+                        <strong className="text-sky-300">
+                          +{(overview.simulator.timing.fourDelayMs / 1000).toFixed(0)}s
+                        </strong>
+                      </span>
+                      <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1">
+                        6:{' '}
+                        <strong className="text-emerald-300">
+                          +{(overview.simulator.timing.sixDelayMs / 1000).toFixed(0)}s
+                        </strong>
+                      </span>
+                      <span className="rounded-md border border-red-500/25 bg-red-500/10 px-2.5 py-1">
+                        W:{' '}
+                        <strong className="text-red-300">
+                          +{(overview.simulator.timing.wicketDelayMs / 1000).toFixed(0)}s
+                        </strong>
+                      </span>
+                      <span className="rounded-md border border-slate-800 bg-[#0f131b] px-2.5 py-1">
+                        Over Break:{' '}
+                        <strong className="text-white">
+                          {(overview.simulator.timing.overBreakMs / 1000).toFixed(0)}s
+                        </strong>
+                      </span>
+                      <span className="rounded-md border border-slate-800 bg-[#0f131b] px-2.5 py-1">
+                        Innings Break:{' '}
+                        <strong className="text-white">
+                          {(overview.simulator.timing.inningsBreakMs / 1000).toFixed(0)}s
+                        </strong>
+                      </span>
+                    </div>
+                  )}
+                </div>
               </Card>
 
-              {/* System KPI Grid */}
               <StaggerGroup className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                 <StaggerItem>
                   <Card className="p-4">
-                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-                      <Users className="h-3.5 w-3.5 text-[#00e5ff]" aria-hidden="true" />
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                      <Users className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
                       <span>Users</span>
                     </div>
                     <p className="font-score mt-2 text-3xl font-bold leading-none text-white tabular-nums">
                       <AnimatedNumber value={overview.counts.users} />
                     </p>
-                    <p className="mt-1 font-mono text-[10px] text-zinc-500 tabular-nums">
+                    <p className="mt-1 font-mono text-[10px] text-slate-400 tabular-nums">
                       {overview.counts.fans} fans • {overview.counts.admins} admins
                     </p>
                   </Card>
@@ -261,27 +258,27 @@ export default function AdminDashboardPage() {
 
                 <StaggerItem>
                   <Card className="p-4">
-                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-                      <Wifi className="h-3.5 w-3.5 text-[#c6ff00]" aria-hidden="true" />
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                      <Wifi className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                       <span>WS Clients</span>
                     </div>
-                    <p className="font-score mt-2 text-3xl font-bold leading-none text-[#c6ff00] tabular-nums">
+                    <p className="font-score mt-2 text-3xl font-bold leading-none text-emerald-400 tabular-nums">
                       <AnimatedNumber value={overview.websocket.totalClients} />
                     </p>
-                    <p className="mt-1 font-mono text-[10px] text-zinc-500">Live native /ws</p>
+                    <p className="mt-1 font-mono text-[10px] text-slate-400">Live native /ws</p>
                   </Card>
                 </StaggerItem>
 
                 <StaggerItem>
                   <Card className="p-4">
-                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-                      <Activity className="h-3.5 w-3.5 text-[#ffb800]" aria-hidden="true" />
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                      <Activity className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
                       <span>Stored Balls</span>
                     </div>
                     <p className="font-score mt-2 text-3xl font-bold leading-none text-white tabular-nums">
                       <AnimatedNumber value={overview.counts.totalBalls} />
                     </p>
-                    <p className="mt-1 font-mono text-[10px] text-zinc-500 tabular-nums">
+                    <p className="mt-1 font-mono text-[10px] text-slate-400 tabular-nums">
                       Seq #{overview.match.lastSeq}
                     </p>
                   </Card>
@@ -289,14 +286,14 @@ export default function AdminDashboardPage() {
 
                 <StaggerItem>
                   <Card className="p-4">
-                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-                      <Target className="h-3.5 w-3.5 text-[#00e5ff]" aria-hidden="true" />
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                      <Target className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
                       <span>Predictions</span>
                     </div>
                     <p className="font-score mt-2 text-3xl font-bold leading-none text-white tabular-nums">
                       <AnimatedNumber value={overview.counts.predictions} />
                     </p>
-                    <p className="mt-1 font-mono text-[10px] text-zinc-500 tabular-nums">
+                    <p className="mt-1 font-mono text-[10px] text-slate-400 tabular-nums">
                       {overview.counts.scoredPredictions} scored • {overview.counts.exactPredictions}{' '}
                       exact
                     </p>
@@ -305,31 +302,30 @@ export default function AdminDashboardPage() {
 
                 <StaggerItem className="col-span-2 lg:col-span-1">
                   <Card className="h-full p-4">
-                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-                      <Sparkles className="h-3.5 w-3.5 text-[#c6ff00]" aria-hidden="true" />
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                      <Sparkles className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                       <span>Gemini AI</span>
                     </div>
                     <p className="font-display mt-2 text-lg font-bold leading-tight">
                       {overview.ai.geminiConfigured ? (
-                        <span className="text-[#c6ff00]">Configured</span>
+                        <span className="text-emerald-400">Configured</span>
                       ) : (
-                        <span className="text-[#ffb800]">Fallback Mode</span>
+                        <span className="text-amber-400">Fallback Mode</span>
                       )}
                     </p>
-                    <p className="mt-1 font-mono text-[10px] text-zinc-500">
+                    <p className="mt-1 font-mono text-[10px] text-slate-400">
                       {overview.ai.geminiConfigured ? 'Live API key active' : 'Set GEMINI_API_KEY'}
                     </p>
                   </Card>
                 </StaggerItem>
               </StaggerGroup>
 
-              {/* Recent Balls & Chat Monitor */}
               <div className="grid gap-5 lg:grid-cols-12">
                 <Card className="min-w-0 p-5 lg:col-span-7">
                   <SectionTitle icon={Activity} title="Recent Ball History" />
                   <div className="mt-4 overflow-x-auto">
                     <table className="w-full min-w-[490px] text-left text-xs">
-                      <thead className="border-b border-white/[0.08] font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
+                      <thead className="border-b border-slate-800 font-mono text-[10px] tracking-wider text-slate-400 uppercase">
                         <tr>
                           <th className="py-2 pr-2">Seq</th>
                           <th className="px-2 py-2">Inn/Ov</th>
@@ -338,11 +334,11 @@ export default function AdminDashboardPage() {
                           <th className="py-2 pl-2">AI Commentary</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/[0.05] tabular-nums">
+                      <tbody className="divide-y divide-slate-800/70 tabular-nums">
                         {overview.recentBalls.map((ball) => (
-                          <tr key={ball.seq} className="transition-colors hover:bg-white/[0.03]">
-                            <td className="py-2.5 pr-2 font-mono text-zinc-500">#{ball.seq}</td>
-                            <td className="px-2 py-2.5 font-mono text-zinc-300">
+                          <tr key={ball.seq} className="transition-colors hover:bg-slate-800/40">
+                            <td className="py-2.5 pr-2 font-mono text-slate-400">#{ball.seq}</td>
+                            <td className="px-2 py-2.5 font-mono text-slate-300">
                               I{ball.innings} {getBallOverLabel(ball)}
                             </td>
                             <td className="px-2 py-2.5">
@@ -354,17 +350,17 @@ export default function AdminDashboardPage() {
                                 {getAdminBallBadge(ball)}
                               </span>
                             </td>
-                            <td className="px-2 py-2.5 whitespace-nowrap text-zinc-200">
-                              {ball.bowler} <span className="text-zinc-600">→</span> {ball.batter}
+                            <td className="px-2 py-2.5 whitespace-nowrap text-slate-200">
+                              {ball.bowler} <span className="text-slate-500">→</span> {ball.batter}
                             </td>
-                            <td className="max-w-[220px] py-2.5 pl-2 text-zinc-400">
+                            <td className="max-w-[220px] py-2.5 pl-2 text-slate-400">
                               <div className="truncate">{ball.commentary || 'Pending...'}</div>
                               {ball.commentary && (
                                 <span
                                   className={`mt-0.5 inline-block rounded px-1.5 py-0 font-mono text-[9px] font-semibold uppercase ${
                                     ball.commentarySource === 'gemini'
-                                      ? 'bg-[#c6ff00]/15 text-[#d6ff4d]'
-                                      : 'bg-white/[0.06] text-zinc-500'
+                                      ? 'bg-emerald-500/15 text-emerald-300'
+                                      : 'bg-slate-800 text-slate-400'
                                   }`}
                                 >
                                   {ball.commentarySource === 'gemini' ? 'Gemini' : 'Fallback'}
@@ -381,13 +377,13 @@ export default function AdminDashboardPage() {
                 <Card className="min-w-0 p-5 lg:col-span-5">
                   <SectionTitle
                     icon={MessageSquare}
-                    tone="cyan"
+                    tone="sky"
                     title="Chat Monitoring"
                     subtitle={`${overview.counts.chats} persisted messages`}
                   />
                   <div className="mt-4 max-h-[380px] space-y-2 overflow-y-auto overscroll-contain pr-1">
                     {overview.recentChats.length === 0 ? (
-                      <p className="py-8 text-center text-xs text-zinc-500">
+                      <p className="py-8 text-center text-xs text-slate-500">
                         No chat messages recorded yet.
                       </p>
                     ) : (
@@ -399,24 +395,24 @@ export default function AdminDashboardPage() {
                             initial={{ opacity: 0, y: 6 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, height: 0 }}
-                            className="flex items-start justify-between gap-2 rounded-lg border border-white/[0.07] bg-[#090b0e] p-3 text-xs"
+                            className="flex items-start justify-between gap-2 rounded-lg border border-slate-800 bg-[#0f131b] p-3 text-xs"
                           >
                             <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-500">
+                              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
                                 <span className="font-semibold text-white">{msg.userName}</span>
                                 <span className="font-mono">{formatClockTime(msg.createdAt)}</span>
-                                <span className="rounded border border-white/10 bg-white/[0.04] px-1 font-mono text-[9px]">
+                                <span className="rounded border border-slate-700 bg-slate-800 px-1 font-mono text-[9px]">
                                   {msg.moderationProvider}
                                 </span>
                               </div>
-                              <p className="mt-1 break-words text-zinc-300">{msg.text}</p>
+                              <p className="mt-1 break-words text-slate-300">{msg.text}</p>
                             </div>
                             <button
                               type="button"
                               disabled={busyAction === `del-${msg.id}`}
                               onClick={() => handleDeleteChat(msg.id)}
                               aria-label={`Delete message by ${msg.userName}`}
-                              className="shrink-0 rounded-lg p-1.5 text-zinc-500 transition hover:bg-[#ff3b5c]/15 hover:text-[#ff7a92]"
+                              className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-red-500/15 hover:text-red-400"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -428,12 +424,11 @@ export default function AdminDashboardPage() {
                 </Card>
               </div>
 
-              {/* Registered Users Table */}
               <Card className="p-5">
                 <SectionTitle icon={Users} title="Registered Users" />
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full min-w-[440px] text-left text-xs">
-                    <thead className="border-b border-white/[0.08] font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
+                    <thead className="border-b border-slate-800 font-mono text-[10px] tracking-wider text-slate-400 uppercase">
                       <tr>
                         <th className="py-2 pr-3">Name</th>
                         <th className="px-3 py-2">Email</th>
@@ -441,23 +436,23 @@ export default function AdminDashboardPage() {
                         <th className="py-2 pl-3 text-right">Joined</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.05]">
+                    <tbody className="divide-y divide-slate-800/70">
                       {overview.users.map((u) => (
-                        <tr key={u.id} className="transition-colors hover:bg-white/[0.03]">
+                        <tr key={u.id} className="transition-colors hover:bg-slate-800/40">
                           <td className="py-2.5 pr-3 font-semibold text-white">{u.name}</td>
-                          <td className="px-3 py-2.5 text-zinc-300">{u.email}</td>
+                          <td className="px-3 py-2.5 text-slate-300">{u.email}</td>
                           <td className="px-3 py-2.5">
                             <span
                               className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                                 u.role === 'admin'
-                                  ? 'border-[#00e5ff]/30 bg-[#00e5ff]/12 text-[#75f2ff]'
-                                  : 'border-[#c6ff00]/30 bg-[#c6ff00]/10 text-[#d6ff4d]'
+                                  ? 'border-sky-500/30 bg-sky-500/12 text-sky-300'
+                                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
                               }`}
                             >
                               {u.role}
                             </span>
                           </td>
-                          <td className="py-2.5 pl-3 text-right font-mono text-zinc-400 tabular-nums">
+                          <td className="py-2.5 pl-3 text-right font-mono text-slate-400 tabular-nums">
                             {new Date(u.createdAt).toLocaleDateString()}
                           </td>
                         </tr>

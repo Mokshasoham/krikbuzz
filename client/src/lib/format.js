@@ -1,28 +1,28 @@
 export function getBallBadgeTone(ball) {
-  if (!ball) return 'bg-zinc-900 text-zinc-300 border-white/10';
+  if (!ball) return 'bg-slate-800 text-slate-300 border-slate-700';
   const badge = String(ball.badge ?? ball.runs ?? '0');
   if (ball.wicket || badge === 'W') {
-    return 'bg-[#ff3b5c]/18 text-[#ff738c] border-[#ff3b5c]/55 shadow-[0_0_14px_rgba(255,59,92,0.28)]';
+    return 'bg-red-600 text-white border-red-500';
   }
   if (ball.runs === 6 && !ball.extraType) {
-    return 'bg-[#c6ff00] text-[#050506] border-[#d6ff47] shadow-[0_0_16px_rgba(198,255,0,0.38)]';
+    return 'bg-emerald-600 text-white border-emerald-500';
   }
   if (ball.runs === 6) {
-    return 'bg-[#c6ff00]/20 text-[#d8ff52] border-[#c6ff00]/55 shadow-[0_0_14px_rgba(198,255,0,0.24)]';
+    return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45';
   }
   if (ball.runs === 4 && !ball.extraType) {
-    return 'bg-[#00e5ff]/18 text-[#63f0ff] border-[#00e5ff]/55 shadow-[0_0_14px_rgba(0,229,255,0.24)]';
+    return 'bg-sky-600 text-white border-sky-500';
   }
   if (ball.extraType === 'wide' || ball.extraType === 'no-ball') {
-    return 'bg-[#ffb800]/16 text-[#ffd055] border-[#ffb800]/45';
+    return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
   }
   if (ball.extraType === 'bye' || ball.extraType === 'leg-bye') {
-    return 'bg-sky-500/14 text-sky-300 border-sky-400/35';
+    return 'bg-slate-700 text-sky-200 border-slate-600';
   }
   if ((ball.runs || 0) === 0) {
-    return 'bg-zinc-900/90 text-zinc-500 border-white/8';
+    return 'bg-slate-800/90 text-slate-400 border-slate-700/80';
   }
-  return 'bg-zinc-800/90 text-white border-white/15';
+  return 'bg-slate-700/90 text-white border-slate-600';
 }
 
 export function getAdminBallBadge(ball) {
@@ -103,7 +103,6 @@ export function getLiveCreasePlayers(match, currentCycleBalls = []) {
   const activeOver = latestBall.over || 1;
   const currentOverBalls = inningsBalls.filter((b) => (b.over || 1) === activeOver);
 
-  // If the latest ball ended with a wicket, indicate dismissed player cleanly
   const strikerName =
     latestBall.wicket && latestBall.dismissedPlayer === latestBall.batter
       ? null

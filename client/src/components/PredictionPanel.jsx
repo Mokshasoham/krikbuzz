@@ -20,7 +20,6 @@ export function PredictionPanel({ compact = false }) {
   const oversLimit = match?.oversPerInnings || 20;
   const maxStartedOver = match?.scoreboard?.maxStartedOver || 0;
 
-  // Derive the single next valid unstarted over from server snapshot or live WS state
   const nextTarget =
     match?.scoreboard?.nextPredictionTarget !== undefined
       ? match.scoreboard.nextPredictionTarget
@@ -50,7 +49,6 @@ export function PredictionPanel({ compact = false }) {
     }
   }, [isAuthenticated, matchId]);
 
-  // Reset UI feedback and bucket selection whenever match cycle or innings transitions.
   useEffect(() => {
     setFeedback(null);
     setSelectedBucket('6-10');
@@ -112,50 +110,49 @@ export function PredictionPanel({ compact = false }) {
       />
 
       {!isAuthenticated ? (
-        <div className="mt-4 rounded-xl border border-white/[0.08] bg-[#090b0e] p-4 text-center">
-          <p className="text-xs leading-relaxed text-zinc-400">
+        <div className="mt-4 rounded-xl border border-slate-800 bg-[#0f131b] p-4 text-center">
+          <p className="text-xs leading-relaxed text-slate-400">
             Sign in with a fan account to lock run-bucket predictions before each over begins.
           </p>
           <div className="mt-3 flex justify-center gap-2">
             <Link
               to="/login"
-              className="rounded-lg bg-[#c6ff00] px-4 py-2 text-xs font-bold text-[#050506] transition hover:bg-[#d5ff38]"
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
             >
               Log in to predict
             </Link>
             <Link
               to="/signup"
-              className="rounded-lg border border-white/12 bg-white/[0.03] px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/[0.07]"
+              className="rounded-lg border border-slate-700 bg-slate-800/60 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
             >
               Sign up
             </Link>
           </div>
         </div>
       ) : !isFan ? (
-        <div className="mt-4 rounded-xl border border-[#00e5ff]/25 bg-[#00e5ff]/[0.07] p-3.5 text-xs text-[#8ff5ff]">
+        <div className="mt-4 rounded-xl border border-sky-500/25 bg-sky-500/10 p-3.5 text-xs text-sky-300">
           Predictions are restricted to fan accounts. Signed in as <strong>admin</strong>.
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-          {/* Ticket target header */}
-          <div className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#090b0e] px-3.5 py-2.5">
-            <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-zinc-500 uppercase">
+          <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0f131b] px-3.5 py-2.5">
+            <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
               Target Over
             </span>
             {nextTarget ? (
-              <span className="font-mono text-xs font-bold text-[#c6ff00] tabular-nums">
+              <span className="font-mono text-xs font-bold text-emerald-400 tabular-nums">
                 INN {nextTarget.innings} • OVER {nextTarget.over}
               </span>
             ) : (
-              <span className="font-mono text-xs font-bold text-[#ffb800] uppercase">Closed</span>
+              <span className="font-mono text-xs font-bold text-amber-400 uppercase">Closed</span>
             )}
           </div>
 
           <fieldset disabled={noOpenOver || alreadyPredicted}>
-            <legend className="mb-2 text-[11px] font-medium text-zinc-400">
+            <legend className="mb-2 text-[11px] font-medium text-slate-400">
               {nextTarget
                 ? `Projected runs in Innings ${nextTarget.innings}, Over ${nextTarget.over}`
-                : 'No further overs open in this cycle'}
+                : 'No further overs open in this match'}
             </legend>
             <div className="grid grid-cols-3 gap-2">
               {BUCKETS.map((bucket) => {
@@ -167,25 +164,25 @@ export function PredictionPanel({ compact = false }) {
                     onClick={() => setSelectedBucket(bucket)}
                     className={`relative overflow-hidden rounded-lg border px-2 py-2.5 text-center transition disabled:opacity-45 ${
                       active
-                        ? 'border-[#c6ff00]/65 text-white'
-                        : 'border-white/[0.08] bg-[#0b0d11] text-zinc-400 hover:border-white/20 hover:text-zinc-200'
+                        ? 'border-emerald-500 text-white'
+                        : 'border-slate-800 bg-[#0f131b] text-slate-400 hover:border-slate-600 hover:text-slate-200'
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId={`bucket-active-${compact ? 'c' : 'f'}`}
                         transition={SPRING_SNAPPY}
-                        className="absolute inset-0 bg-[#c6ff00]/[0.12] shadow-[inset_0_0_20px_rgba(198,255,0,0.08)]"
+                        className="absolute inset-0 bg-emerald-500/15"
                       />
                     )}
                     <span
                       className={`relative z-10 block font-score text-xl font-bold leading-none tabular-nums ${
-                        active ? 'text-[#c6ff00]' : 'text-white'
+                        active ? 'text-emerald-400' : 'text-white'
                       }`}
                     >
                       {bucket}
                     </span>
-                    <span className="relative z-10 mt-1 block text-[10px] text-zinc-400">
+                    <span className="relative z-10 mt-1 block text-[10px] text-slate-400">
                       {getBucketDescription(bucket)}
                     </span>
                   </button>
@@ -204,8 +201,8 @@ export function PredictionPanel({ compact = false }) {
                 role="status"
                 className={`rounded-lg border px-3 py-2 text-xs font-medium ${
                   feedback.type === 'success'
-                    ? 'border-[#c6ff00]/35 bg-[#c6ff00]/10 text-[#e0ff75]'
-                    : 'border-[#ff3b5c]/35 bg-[#ff3b5c]/10 text-rose-200'
+                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                    : 'border-red-500/35 bg-red-500/10 text-red-200'
                 }`}
               >
                 {feedback.text}
@@ -217,7 +214,7 @@ export function PredictionPanel({ compact = false }) {
             type="submit"
             whileTap={{ scale: 0.985 }}
             disabled={submitting || noOpenOver || alreadyPredicted}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#c6ff00] px-4 py-2.5 text-xs font-bold tracking-wide text-[#050506] uppercase transition hover:bg-[#d5ff38] disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:text-zinc-500 disabled:border disabled:border-white/10"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-semibold tracking-wide text-white uppercase transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:border disabled:border-slate-800 disabled:bg-slate-800/60 disabled:text-slate-500"
           >
             {alreadyPredicted ? (
               <>
@@ -238,10 +235,9 @@ export function PredictionPanel({ compact = false }) {
         </form>
       )}
 
-      {/* User Prediction History */}
       {isAuthenticated && myPredictions.length > 0 && (
-        <div className="mt-4 border-t border-white/[0.07] pt-3.5">
-          <p className="mb-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-zinc-500 uppercase">
+        <div className="mt-4 border-t border-slate-800 pt-3.5">
+          <p className="mb-2 font-mono text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
             Your Recent Picks
           </p>
           <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
@@ -250,32 +246,32 @@ export function PredictionPanel({ compact = false }) {
               return (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#090b0e] px-2.5 py-2 text-xs"
+                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0f131b] px-2.5 py-2 text-xs"
                 >
-                  <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
-                    C{p.cycle} • I{p.innings} O{p.over}
+                  <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                    I{p.innings} • O{p.over}
                   </span>
-                  <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                  <span className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
                     {p.bucket}
                   </span>
                   {isVoid ? (
-                    <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-zinc-500 uppercase">
+                    <span className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-slate-400 uppercase">
                       Void
                     </span>
                   ) : p.scored ? (
                     <span
                       className={`font-mono text-[11px] font-bold tabular-nums ${
                         p.points === 10
-                          ? 'text-[#c6ff00]'
+                          ? 'text-emerald-400'
                           : p.points === 3
-                          ? 'text-[#ffb800]'
-                          : 'text-zinc-500'
+                          ? 'text-amber-400'
+                          : 'text-slate-500'
                       }`}
                     >
                       +{p.points} ({p.actualRuns}r)
                     </span>
                   ) : (
-                    <span className="font-mono text-[10px] font-semibold text-[#00e5ff] uppercase">
+                    <span className="font-mono text-[10px] font-semibold text-sky-400 uppercase">
                       Pending
                     </span>
                   )}

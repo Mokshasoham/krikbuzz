@@ -17,6 +17,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 import { ConnectionBadge } from './ConnectionBadge.jsx';
 import { BROADCAST_EASE, SPRING_SNAPPY } from './MotionPrimitives.jsx';
+import { TeamLogo } from './TeamLogo.jsx';
 
 const BASE_NAV = [
   { to: '/live', label: 'Live Match', icon: Radio, liveDot: true },
@@ -24,7 +25,7 @@ const BASE_NAV = [
   { to: '/predictions', label: 'Predictions', icon: Target },
   { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/chat', label: 'Fan Chat', icon: MessageSquare },
-  { to: '/ask', label: 'Ask Match AI', icon: Sparkles },
+  { to: '/ask', label: 'Ask Match', icon: Sparkles },
 ];
 
 const MOBILE_NAV = [
@@ -32,7 +33,7 @@ const MOBILE_NAV = [
   { to: '/predictions', label: 'Predict', icon: Target },
   { to: '/leaderboard', label: 'Ranks', icon: Trophy },
   { to: '/chat', label: 'Chat', icon: MessageSquare },
-  { to: '/ask', label: 'Ask AI', icon: Sparkles },
+  { to: '/ask', label: 'Ask', icon: Sparkles },
 ];
 
 export function Layout({ children }) {
@@ -42,7 +43,7 @@ export function Layout({ children }) {
   const location = useLocation();
 
   const navItems = isAdmin
-    ? [...BASE_NAV, { to: '/admin', label: 'Admin Console', icon: ShieldCheck, accent: 'cyan' }]
+    ? [...BASE_NAV, { to: '/admin', label: 'Admin Console', icon: ShieldCheck, accent: 'sky' }]
     : BASE_NAV;
 
   const isNavActive = (to) => {
@@ -58,33 +59,31 @@ export function Layout({ children }) {
   const showToast = lastOverScoredToast && Date.now() - lastOverScoredToast.ts < 8500;
 
   return (
-    <div className="flex min-h-screen bg-[#050506] text-zinc-100">
-      {/* Desktop Broadcast Rail / Sidebar */}
+    <div className="flex min-h-screen bg-[#0c0f14] text-slate-100">
+      {/* Desktop Sidebar */}
       <aside
         aria-label="Primary navigation"
-        className="glass-chrome sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-white/[0.07] lg:flex"
+        className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-slate-800/90 bg-[#0f131b] lg:flex"
       >
-        {/* Brand Header */}
-        <div className="flex h-16 items-center border-b border-white/[0.07] px-5">
+        <div className="flex h-16 items-center border-b border-slate-800/90 px-5">
           <Link to="/" className="group flex items-center gap-2.5">
-            <div className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-[#c6ff00] text-[#050506] shadow-[0_0_22px_rgba(198,255,0,0.3)] transition-transform duration-200 group-hover:scale-105">
-              <Zap className="h-5 w-5 fill-[#050506]" aria-hidden="true" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white transition-colors group-hover:bg-emerald-500">
+              <Zap className="h-5 w-5 fill-white" aria-hidden="true" />
             </div>
             <div className="leading-none">
               <span className="font-display block text-[17px] font-bold tracking-tight text-white">
-                KRIKBUZZ<span className="text-[#c6ff00]">.</span>
+                Krikbuzz <span className="text-emerald-400">Live</span>
               </span>
-              <span className="mt-0.5 block font-mono text-[9px] font-semibold tracking-[0.2em] text-zinc-500 uppercase">
-                Live Studio
+              <span className="mt-0.5 block font-mono text-[9px] font-semibold tracking-[0.16em] text-slate-500 uppercase">
+                Match Centre
               </span>
             </div>
           </Link>
         </div>
 
-        {/* Navigation Links with Shared layoutId Active Pill */}
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
-          <p className="mb-2 px-3 font-mono text-[10px] font-semibold tracking-[0.16em] text-zinc-500 uppercase">
-            Broadcast Feed
+          <p className="mb-2 px-3 font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-500 uppercase">
+            Menu
           </p>
           {navItems.map(({ to, label, icon: Icon, liveDot, accent }) => {
             const active = isNavActive(to);
@@ -94,10 +93,10 @@ export function Layout({ children }) {
                 to={to}
                 className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
                   active
-                    ? accent === 'cyan'
-                      ? 'text-[#66f0ff]'
+                    ? accent === 'sky'
+                      ? 'text-sky-300'
                       : 'text-white'
-                    : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100'
+                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
                 }`}
               >
                 {active && (
@@ -105,9 +104,9 @@ export function Layout({ children }) {
                     layoutId="desktop-nav-active"
                     transition={SPRING_SNAPPY}
                     className={`absolute inset-0 rounded-lg border ${
-                      accent === 'cyan'
-                        ? 'border-[#00e5ff]/30 bg-[#00e5ff]/[0.09]'
-                        : 'border-[#c6ff00]/28 bg-[#c6ff00]/[0.09]'
+                      accent === 'sky'
+                        ? 'border-sky-500/25 bg-sky-500/10'
+                        : 'border-emerald-500/25 bg-emerald-500/10'
                     }`}
                   />
                 )}
@@ -116,73 +115,74 @@ export function Layout({ children }) {
                     layoutId="desktop-nav-bar"
                     transition={SPRING_SNAPPY}
                     className={`absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full ${
-                      accent === 'cyan' ? 'bg-[#00e5ff]' : 'bg-[#c6ff00]'
+                      accent === 'sky' ? 'bg-sky-400' : 'bg-emerald-500'
                     }`}
                   />
                 )}
                 <Icon
                   className={`relative z-10 h-4 w-4 shrink-0 ${
                     active
-                      ? accent === 'cyan'
-                        ? 'text-[#00e5ff]'
-                        : 'text-[#c6ff00]'
-                      : 'text-zinc-500'
+                      ? accent === 'sky'
+                        ? 'text-sky-400'
+                        : 'text-emerald-400'
+                      : 'text-slate-500'
                   }`}
                   aria-hidden="true"
                 />
                 <span className="relative z-10">{label}</span>
                 {liveDot && (
-                  <span className="relative z-10 ml-auto flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#c6ff00] live-dot" />
-                  </span>
+                  <span className="relative z-10 ml-auto h-1.5 w-1.5 rounded-full bg-emerald-500 live-dot" />
                 )}
               </NavLink>
             );
           })}
         </nav>
 
-        {/* Live Match Mini-Ticker Card */}
+        {/* Live Match Mini-Scorecard */}
         {match?.scoreboard && (
           <Link
             to="/live"
-            className="group mx-3 mb-3 block rounded-xl border border-white/[0.08] bg-[#0e1014] p-3 transition hover:border-[#c6ff00]/35"
+            className="group mx-3 mb-3 block rounded-xl border border-slate-800 bg-[#141923] p-3 transition hover:border-slate-700"
           >
-            <div className="flex items-center justify-between font-mono text-[9px] font-semibold tracking-[0.14em] uppercase">
-              <span className="flex items-center gap-1.5 text-[#c6ff00]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#c6ff00] live-dot" />
+            <div className="flex items-center justify-between font-mono text-[9px] font-semibold tracking-[0.12em] uppercase">
+              <span className="flex items-center gap-1.5 text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 live-dot" />
                 Inn {match.innings} • Match #{match.cycle}
               </span>
-              <ChevronRight className="h-3 w-3 text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-[#c6ff00]" />
+              <ChevronRight className="h-3 w-3 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-400" />
             </div>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className="font-display text-sm font-bold text-white">
-                {match.scoreboard.battingShortName}
-              </span>
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <TeamLogo code={match.scoreboard.battingShortName} size="xs" />
+                <span className="font-display text-sm font-bold text-white">
+                  {match.scoreboard.battingShortName}
+                </span>
+              </div>
               <span className="font-score text-2xl font-bold leading-none text-white tabular-nums">
                 {match.scoreboard.runs}
-                <span className="text-[#c6ff00]">/</span>
+                <span className="text-slate-500">/</span>
                 {match.scoreboard.wickets}
               </span>
             </div>
-            <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-zinc-400 tabular-nums">
+            <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-slate-400 tabular-nums">
               <span>{match.scoreboard.overs} ov</span>
-              <span className="text-[#00e5ff]">CRR {Number(match.scoreboard.runRate || 0).toFixed(2)}</span>
+              <span className="text-slate-300">CRR {Number(match.scoreboard.runRate || 0).toFixed(2)}</span>
             </div>
           </Link>
         )}
 
-        {/* Account Footer */}
-        <div className="border-t border-white/[0.07] p-3">
+        {/* User Account Footer */}
+        <div className="border-t border-slate-800/90 p-3">
           {isAuthenticated ? (
-            <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.025] p-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#c6ff00]/30 bg-[#c6ff00]/12 font-display text-xs font-bold text-[#c6ff00] uppercase">
+            <div className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-[#141923] p-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 font-display text-xs font-bold text-white uppercase">
                 {user.name.slice(0, 2)}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-white">{user.name}</p>
                 <p
-                  className={`truncate font-mono text-[9px] font-semibold tracking-[0.14em] uppercase ${
-                    isAdmin ? 'text-[#00e5ff]' : 'text-[#c6ff00]'
+                  className={`truncate font-mono text-[9px] font-semibold tracking-[0.12em] uppercase ${
+                    isAdmin ? 'text-sky-400' : 'text-emerald-400'
                   }`}
                 >
                   {user.role}
@@ -193,7 +193,7 @@ export function Layout({ children }) {
                 onClick={handleLogout}
                 aria-label="Sign out"
                 title="Sign out"
-                className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-[#ff3b5c]/15 hover:text-[#ff7a92]"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-500/15 hover:text-red-400"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -202,13 +202,13 @@ export function Layout({ children }) {
             <div className="grid grid-cols-2 gap-2">
               <Link
                 to="/login"
-                className="rounded-lg border border-white/12 bg-white/[0.03] py-2 text-center text-xs font-semibold text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.07]"
+                className="rounded-lg border border-slate-700 bg-slate-800/60 py-2 text-center text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
               >
                 Log in
               </Link>
               <Link
                 to="/signup"
-                className="rounded-lg bg-[#c6ff00] py-2 text-center text-xs font-bold text-[#050506] transition hover:bg-[#d5ff38]"
+                className="rounded-lg bg-emerald-600 py-2 text-center text-xs font-semibold text-white transition hover:bg-emerald-500"
               >
                 Sign up
               </Link>
@@ -217,26 +217,31 @@ export function Layout({ children }) {
         </div>
       </aside>
 
-      {/* Main Content Stage */}
+      {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
-        {/* Top Broadcast Bar */}
-        <header className="glass-chrome sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-white/[0.07] px-4 sm:px-6">
+        <header className="surface-header sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-800/90 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link to="/" className="flex shrink-0 items-center gap-2 lg:hidden">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#c6ff00] text-[#050506]">
-                <Zap className="h-4 w-4 fill-[#050506]" aria-hidden="true" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <Zap className="h-4 w-4 fill-white" aria-hidden="true" />
               </div>
               <span className="font-display text-sm font-bold tracking-tight text-white">
-                KRIKBUZZ<span className="text-[#c6ff00]">.</span>
+                Krikbuzz <span className="text-emerald-400">Live</span>
               </span>
             </Link>
 
             <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
+              {match?.teams?.teamA && (
+                <div className="flex items-center -space-x-1">
+                  <TeamLogo code={match.teams.teamA.shortName} size="xs" />
+                  <TeamLogo code={match.teams.teamB.shortName} size="xs" />
+                </div>
+              )}
               <span className="font-display truncate text-sm font-semibold tracking-tight text-white">
                 {match?.title || 'India vs Australia'}
               </span>
               {match?.venue && (
-                <span className="hidden truncate border-l border-white/10 pl-2.5 text-xs text-zinc-500 xl:inline">
+                <span className="hidden truncate border-l border-slate-800 pl-2.5 text-xs text-slate-400 xl:inline">
                   {match.venue}
                 </span>
               )}
@@ -247,13 +252,13 @@ export function Layout({ children }) {
             <AnimatePresence>
               {showToast && (
                 <motion.div
-                  initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.22, ease: BROADCAST_EASE }}
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2, ease: BROADCAST_EASE }}
                   role="status"
                   aria-live="polite"
-                  className="hidden items-center gap-1.5 rounded-full border border-[#ffb800]/35 bg-[#ffb800]/10 px-3 py-1 text-[11px] font-medium text-[#ffd466] md:flex"
+                  className="hidden items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-medium text-amber-300 md:flex"
                 >
                   <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
@@ -269,7 +274,7 @@ export function Layout({ children }) {
             {isAdmin && (
               <Link
                 to="/admin"
-                className="rounded-lg border border-[#00e5ff]/35 bg-[#00e5ff]/10 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#66f0ff] uppercase lg:hidden"
+                className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-[10px] font-bold tracking-wider text-sky-400 uppercase lg:hidden"
               >
                 Admin
               </Link>
@@ -280,7 +285,7 @@ export function Layout({ children }) {
                 <Link
                   to="/dashboard"
                   aria-label="Dashboard"
-                  className="rounded-lg border border-white/10 bg-white/[0.03] p-1.5 text-zinc-300 lg:hidden"
+                  className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-300 lg:hidden"
                 >
                   <User className="h-4 w-4" aria-hidden="true" />
                 </Link>
@@ -288,7 +293,7 @@ export function Layout({ children }) {
                   type="button"
                   onClick={handleLogout}
                   aria-label="Sign out"
-                  className="rounded-lg border border-white/10 bg-white/[0.03] p-1.5 text-zinc-400 lg:hidden"
+                  className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 lg:hidden"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -296,7 +301,7 @@ export function Layout({ children }) {
             ) : (
               <Link
                 to="/login"
-                className="rounded-lg bg-[#c6ff00] px-3 py-1.5 text-[11px] font-bold text-[#050506] lg:hidden"
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white lg:hidden"
               >
                 Sign in
               </Link>
@@ -309,10 +314,10 @@ export function Layout({ children }) {
         </main>
       </div>
 
-      {/* Mobile Bottom Dock Navigation */}
+      {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="glass-chrome fixed right-0 bottom-0 left-0 z-40 border-t border-white/[0.09] px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+        className="surface-header fixed right-0 bottom-0 left-0 z-40 border-t border-slate-800 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
       >
         <div className="grid grid-cols-5 gap-1">
           {MOBILE_NAV.map(({ to, label, icon: Icon }) => {
@@ -322,14 +327,14 @@ export function Layout({ children }) {
                 key={to}
                 to={to}
                 className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-semibold transition-colors ${
-                  active ? 'text-[#c6ff00]' : 'text-zinc-500 hover:text-zinc-300'
+                  active ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="mobile-nav-active"
                     transition={SPRING_SNAPPY}
-                    className="absolute inset-0 rounded-lg border border-[#c6ff00]/25 bg-[#c6ff00]/[0.08]"
+                    className="absolute inset-0 rounded-lg border border-emerald-500/25 bg-emerald-500/10"
                   />
                 )}
                 <Icon className="relative z-10 h-4 w-4" aria-hidden="true" />

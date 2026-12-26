@@ -32,12 +32,12 @@ export function LeaderboardPanel({ limit = 10 }) {
               const isMe = user?.id === entry.userId;
               const rankBadge =
                 entry.rank === 1
-                  ? 'bg-[#c6ff00] text-[#050506] border-[#d6ff47] shadow-[0_0_12px_rgba(198,255,0,0.35)]'
+                  ? 'bg-amber-500 text-slate-950 border-amber-400'
                   : entry.rank === 2
-                  ? 'bg-zinc-200/15 text-white border-zinc-300/35'
+                  ? 'bg-slate-300/20 text-white border-slate-400/40'
                   : entry.rank === 3
-                  ? 'bg-[#ffb800]/18 text-[#ffd059] border-[#ffb800]/40'
-                  : 'bg-white/[0.04] text-zinc-400 border-white/10';
+                  ? 'bg-orange-600/25 text-orange-300 border-orange-500/40'
+                  : 'bg-slate-800 text-slate-400 border-slate-700';
 
               return (
                 <motion.div
@@ -49,10 +49,10 @@ export function LeaderboardPanel({ limit = 10 }) {
                   transition={SPRING_SNAPPY}
                   className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition-colors ${
                     isMe
-                      ? 'border-[#c6ff00]/40 bg-[#c6ff00]/[0.07]'
+                      ? 'border-emerald-500/40 bg-emerald-500/10'
                       : entry.rank === 1
-                      ? 'border-[#c6ff00]/22 bg-white/[0.025]'
-                      : 'border-white/[0.06] bg-[#090b0e]/85 hover:border-white/12'
+                      ? 'border-amber-500/25 bg-[#171a22]'
+                      : 'border-slate-800 bg-[#0f131b] hover:border-slate-700'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -65,12 +65,12 @@ export function LeaderboardPanel({ limit = 10 }) {
                       <p className="truncate text-[13px] font-semibold text-white">
                         {entry.name}{' '}
                         {isMe && (
-                          <span className="ml-1 rounded bg-[#c6ff00]/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#c6ff00] uppercase">
+                          <span className="ml-1 rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300 uppercase">
                             You
                           </span>
                         )}
                       </p>
-                      <p className="font-mono text-[10px] text-zinc-500 tabular-nums">
+                      <p className="font-mono text-[10px] text-slate-400 tabular-nums">
                         {entry.exactHits} exact • {entry.adjacentHits} close • {entry.predictionsCount} picks
                       </p>
                     </div>
@@ -78,12 +78,12 @@ export function LeaderboardPanel({ limit = 10 }) {
                   <div className="shrink-0 text-right">
                     <span
                       className={`font-score text-2xl font-bold leading-none tabular-nums ${
-                        entry.rank === 1 ? 'text-[#c6ff00]' : 'text-white'
+                        entry.rank === 1 ? 'text-amber-400' : 'text-white'
                       }`}
                     >
                       {entry.points}
                     </span>
-                    <span className="ml-1 font-mono text-[9px] text-zinc-500 uppercase">pts</span>
+                    <span className="ml-1 font-mono text-[9px] text-slate-500 uppercase">pts</span>
                   </div>
                 </motion.div>
               );

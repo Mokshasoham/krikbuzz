@@ -48,31 +48,30 @@ export function AskMatchPanel() {
     <Card className="p-4 sm:p-5">
       <SectionTitle
         icon={Sparkles}
-        tone="lime"
+        tone="emerald"
         title="Ask the Match"
         subtitle="Instant answers strictly from live match statistics"
       />
 
       {!isAuthenticated ? (
-        <div className="mt-4 rounded-xl border border-white/[0.08] bg-[#090b0e] p-6 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[#c6ff00]/25 bg-[#c6ff00]/10 text-[#c6ff00]">
+        <div className="mt-4 rounded-xl border border-slate-800 bg-[#0f131b] p-6 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400">
             <Bot className="h-6 w-6" aria-hidden="true" />
           </div>
           <p className="mt-3 text-sm font-semibold text-white">Sign in to ask live match stats</p>
-          <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-zinc-400">
+          <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-400">
             Every answer is calculated strictly from recorded match deliveries. Off-topic questions
             are declined automatically.
           </p>
           <Link
             to="/login"
-            className="mt-4 inline-flex rounded-lg bg-[#c6ff00] px-5 py-2 text-xs font-bold text-[#050506] uppercase transition hover:bg-[#d5ff38]"
+            className="mt-4 inline-flex rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white uppercase transition hover:bg-emerald-500"
           >
             Log in to ask
           </Link>
         </div>
       ) : (
         <div className="mt-4 space-y-4">
-          {/* Quick Suggestion Chips */}
           <div className="flex flex-wrap gap-1.5">
             {SUGGESTED_QUESTIONS.map((q) => (
               <button
@@ -80,7 +79,7 @@ export function AskMatchPanel() {
                 type="button"
                 disabled={loading}
                 onClick={() => submitQuestion(q)}
-                className="rounded-full border border-white/10 bg-[#0d1014] px-3 py-1.5 text-[11px] font-medium text-zinc-300 transition hover:border-[#c6ff00]/40 hover:bg-[#c6ff00]/[0.06] hover:text-[#e4ff82] disabled:opacity-50"
+                className="rounded-full border border-slate-700 bg-[#0f131b] px-3 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/50 hover:text-emerald-300 disabled:opacity-50"
               >
                 {q}
               </button>
@@ -101,79 +100,77 @@ export function AskMatchPanel() {
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Ask anything about the live match stats..."
               aria-label="Ask a question about the match"
-              className="min-w-0 flex-1 rounded-lg border border-white/12 bg-[#0b0d11] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-[#c6ff00]/65 focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#0f131b] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
             />
             <motion.button
               type="submit"
               whileTap={{ scale: 0.96 }}
               disabled={loading || !question.trim()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#c6ff00] px-4 py-2.5 text-xs font-bold text-[#050506] uppercase transition hover:bg-[#d5ff38] disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:text-zinc-500"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white uppercase transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{loading ? 'Querying' : 'Ask'}</span>
+              <span>{loading ? 'Checking' : 'Ask'}</span>
             </motion.button>
           </form>
 
           {error && (
             <div
               role="alert"
-              className="rounded-lg border border-[#ff3b5c]/35 bg-[#ff3b5c]/10 px-3 py-2 text-xs text-rose-200"
+              className="rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-2 text-xs text-red-200"
             >
               {error}
             </div>
           )}
 
-          {/* Animated AI Thinking Bubble */}
           <AnimatePresence>
             {loading && (
               <motion.div
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="flex items-center gap-3 rounded-xl border border-[#c6ff00]/25 bg-[#c6ff00]/[0.05] px-4 py-3 text-xs text-[#dfff6e]"
+                className="flex items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300"
               >
-                <Sparkles className="h-4 w-4 shrink-0 animate-pulse text-[#c6ff00]" aria-hidden="true" />
+                <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                 <span>Checking live match statistics</span>
                 <TypingDots className="ml-auto" />
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* Answer Feed */}
           <div className="space-y-3">
             <AnimatePresence initial={false}>
               {history.map((item) => (
                 <motion.div
                   key={item.id}
-                  initial={{ opacity: 0, y: -10, scale: 0.99 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.28, ease: BROADCAST_EASE }}
+                  transition={{ duration: 0.25, ease: BROADCAST_EASE }}
                   className={`rounded-xl border p-4 ${
                     item.refused
-                      ? 'border-[#ffb800]/30 bg-[#ffb800]/[0.05]'
-                      : 'border-[#c6ff00]/25 bg-[#c6ff00]/[0.04]'
+                      ? 'border-amber-500/30 bg-amber-500/[0.06]'
+                      : 'border-emerald-500/25 bg-emerald-500/[0.05]'
                   }`}
                 >
-                  <p className="font-mono text-[11px] font-medium text-zinc-400">
-                    Q: <span className="text-zinc-200">{item.question}</span>
+                  <p className="font-mono text-[11px] font-medium text-slate-400">
+                    Q: <span className="text-slate-200">{item.question}</span>
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-white">{item.answer}</p>
 
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[10px]">
                     {item.refused ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#ffb800]/35 bg-[#ffb800]/12 px-2.5 py-0.5 font-semibold text-[#ffd15c]">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/12 px-2.5 py-0.5 font-semibold text-amber-300">
                         <ShieldOff className="h-3 w-3" aria-hidden="true" />
                         Outside Match Coverage
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#c6ff00]/30 bg-[#c6ff00]/12 px-2.5 py-0.5 font-semibold text-[#d6ff4d]">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 font-semibold text-emerald-300">
                         <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                         Verified Match Stat
                       </span>
                     )}
                     {item.groundedFacts?.currentScore && (
-                      <span className="rounded-full border border-[#00e5ff]/25 bg-[#00e5ff]/[0.08] px-2.5 py-0.5 font-mono text-[#75f2ff] tabular-nums">
+                      <span className="rounded-full border border-sky-500/25 bg-sky-500/10 px-2.5 py-0.5 font-mono text-sky-300 tabular-nums">
                         {item.groundedFacts.currentScore.battingShortName}{' '}
                         {item.groundedFacts.currentScore.runs}/
                         {item.groundedFacts.currentScore.wickets} (
