@@ -6,6 +6,7 @@ import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
 import AskMatchPage from './pages/AskMatchPage.jsx';
 import ChatPage from './pages/ChatPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import FixtureDetailPage from './pages/FixtureDetailPage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import LeaderboardPage from './pages/LeaderboardPage.jsx';
 import LiveMatchPage from './pages/LiveMatchPage.jsx';
@@ -26,6 +27,7 @@ function AnimatedRoutes() {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/live" element={<LiveMatchPage />} />
         <Route path="/match/:id" element={<LiveMatchPage />} />
+        <Route path="/fixture/:id" element={<FixtureDetailPage />} />
         <Route path="/predictions" element={<PredictionsPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/chat" element={<ChatPage />} />

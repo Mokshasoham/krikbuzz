@@ -1,9 +1,9 @@
-import { motion } from 'framer-motion';
-import { CalendarClock, CheckCircle2, Clock, MapPin, Radio } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowUpRight, CalendarClock, CheckCircle2, Clock, MapPin, Radio } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../lib/api.js';
-import { SPRING_SNAPPY } from './MotionPrimitives.jsx';
+import { BROADCAST_EASE, SPRING_SNAPPY } from './MotionPrimitives.jsx';
 import { TeamLogo } from './TeamLogo.jsx';
 import { Card, EmptyState } from './UI.jsx';
 
@@ -45,110 +45,143 @@ function FixtureCard({ fixture, nowMs }) {
   const localTime = formatMatchDateTime(fixture.startTime);
   const countdown = isUpcoming ? formatCountdown(fixture.startTime, nowMs) : null;
 
+  const scoresByTeam = {};
+  if (Array.isArray(fixture.inningsScores)) {
+    for (const inn of fixture.inningsScores) {
+      if (!inn?.teamShortName) continue;
+      if (!scoresByTeam[inn.teamShortName]) scoresByTeam[inn.teamShortName] = [];
+      scoresByTeam[inn.teamShortName].push(
+        `${inn.runs}/${inn.wickets}${inn.overs ? ` (${inn.overs})` : ''}`
+      );
+    }
+  }
+
   return (
-    <Card
-      className={`flex h-full min-w-0 flex-col justify-between overflow-hidden p-4 transition hover:border-[#FFA586]/40 ${
-        isLive ? 'border-[#B51A2B]/55' : ''
-      }`}
+    <Link
+      to={`/fixture/${encodeURIComponent(fixture.id)}`}
+      className="group block min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[#FFA586]"
     >
-      <div className="min-w-0">
-        {/* Status & Format Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
-          <div className="flex items-center gap-1.5">
-            {isLive ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B51A2B] px-2.5 py-0.5 font-mono font-bold tracking-wider text-white uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-white live-dot" />
-                In Progress
-              </span>
-            ) : isUpcoming ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#FFA586]/35 bg-[#541A2E]/60 px-2.5 py-0.5 font-mono font-bold tracking-wider text-[#FFA586] uppercase">
-                <CalendarClock className="h-3 w-3" aria-hidden="true" />
-                Upcoming
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#384358] bg-[#384358]/60 px-2.5 py-0.5 font-mono font-bold tracking-wider text-slate-200 uppercase">
-                <CheckCircle2 className="h-3 w-3 text-[#FFA586]" aria-hidden="true" />
-                Completed
-              </span>
+      <motion.div
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.99 }}
+        transition={{ duration: 0.16, ease: BROADCAST_EASE }}
+        className="h-full"
+      >
+        <Card
+          className={`flex h-full min-w-0 flex-col justify-between overflow-hidden p-4 transition-colors group-hover:border-[#FFA586]/50 ${
+            isLive ? 'border-[#B51A2B]/60' : ''
+          }`}
+        >
+          <div className="min-w-0">
+            {/* Status & Format Row */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+              <div className="flex items-center gap-1.5">
+                {isLive ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B51A2B] px-2.5 py-0.5 font-mono font-bold tracking-wider text-white uppercase">
+                    <span className="h-1.5 w-1.5 rounded-full bg-white live-dot" />
+                    In Progress
+                  </span>
+                ) : isUpcoming ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#FFA586]/35 bg-[#541A2E]/60 px-2.5 py-0.5 font-mono font-bold tracking-wider text-[#FFA586] uppercase">
+                    <CalendarClock className="h-3 w-3" aria-hidden="true" />
+                    Upcoming
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#384358] bg-[#384358]/60 px-2.5 py-0.5 font-mono font-bold tracking-wider text-slate-200 uppercase">
+                    <CheckCircle2 className="h-3 w-3 text-[#FFA586]" aria-hidden="true" />
+                    Completed
+                  </span>
+                )}
+                <span className="rounded-full border border-[#384358] bg-[#1B2438] px-2 py-0.5 font-mono font-semibold text-slate-300 uppercase">
+                  {fixture.format}
+                </span>
+              </div>
+
+              {countdown ? (
+                <span className="rounded-full bg-[#FFA586]/15 px-2.5 py-0.5 font-mono font-bold text-[#FFA586] tabular-nums">
+                  {countdown}
+                </span>
+              ) : (
+                <ArrowUpRight
+                  className="h-3.5 w-3.5 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FFA586]"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+
+            {/* Series & Match Subtitle */}
+            <p className="mt-2.5 truncate text-[11px] font-medium text-slate-400">
+              {fixture.series} • {fixture.subtitle}
+            </p>
+
+            {/* Teams + Inline Scores */}
+            <div className="mt-3 space-y-2">
+              {[fixture.teamA, fixture.teamB].map((team) => {
+                const teamScores = scoresByTeam[team?.shortName];
+                return (
+                  <div
+                    key={team?.shortName || team?.name}
+                    className="flex items-center justify-between gap-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <TeamLogo code={team?.shortName} name={team?.name} size="sm" />
+                      <span className="font-display truncate text-sm font-bold text-white">
+                        {team?.name}
+                      </span>
+                    </div>
+                    {teamScores ? (
+                      <span className="shrink-0 font-score text-lg leading-none font-bold text-[#FFA586] tabular-nums">
+                        {teamScores.join(' & ')}
+                      </span>
+                    ) : (
+                      <span className="shrink-0 font-mono text-[10px] font-semibold text-slate-400">
+                        {team?.shortName}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Live / Completed Score Summary */}
+            {fixture.scoreSummary && !fixture.inningsScores?.length && (
+              <div className="mt-3 rounded-lg border border-[#384358] bg-[#1B2438] px-3 py-2 font-mono text-xs font-bold text-[#FFA586] tabular-nums">
+                {fixture.scoreSummary}
+              </div>
             )}
-            <span className="rounded-full border border-[#384358] bg-[#1B2438] px-2 py-0.5 font-mono font-semibold text-slate-300 uppercase">
-              {fixture.format}
-            </span>
           </div>
 
-          {countdown && (
-            <span className="rounded-full bg-[#FFA586]/15 px-2.5 py-0.5 font-mono font-bold text-[#FFA586] tabular-nums">
-              {countdown}
-            </span>
-          )}
-        </div>
+          {/* Footer: Date/Time, Venue & Note */}
+          <div className="mt-3.5 space-y-1.5 border-t border-[#384358]/80 pt-3 text-[11px] text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[#FFA586]" aria-hidden="true" />
+              <span className="font-medium text-white">
+                {localTime || fixture.dateLabel || 'Time TBD'}
+              </span>
+              {fixture.dailyStartIst && (
+                <span className="font-mono text-[10px] text-slate-400">
+                  ({fixture.dateLabel} • {fixture.dailyStartIst})
+                </span>
+              )}
+            </div>
 
-        {/* Series & Match Subtitle */}
-        <p className="mt-2.5 truncate text-[11px] font-medium text-slate-400">
-          {fixture.series} • {fixture.subtitle}
-        </p>
+            <div className="flex min-w-0 items-center gap-2 text-slate-400">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+              <span className="truncate">{fixture.venue}</span>
+            </div>
 
-        {/* Teams */}
-        <div className="mt-3 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <TeamLogo code={fixture.teamA?.shortName} name={fixture.teamA?.name} size="sm" />
-              <span className="font-display truncate text-sm font-bold text-white">
-                {fixture.teamA?.name}
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <p className="truncate text-[11px] leading-snug text-[#FFA586]/90">
+                {fixture.statusNote || (isUpcoming ? 'Match preview & timings' : 'Full scorecard')}
+              </p>
+              <span className="shrink-0 font-mono text-[10px] font-semibold text-slate-400 transition-colors group-hover:text-white">
+                {fixture.hasScorecard || isLive ? 'Scorecard →' : 'Details →'}
               </span>
             </div>
-            <span className="shrink-0 font-mono text-[10px] font-semibold text-slate-400">
-              {fixture.teamA?.shortName}
-            </span>
           </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <TeamLogo code={fixture.teamB?.shortName} name={fixture.teamB?.name} size="sm" />
-              <span className="font-display truncate text-sm font-bold text-white">
-                {fixture.teamB?.name}
-              </span>
-            </div>
-            <span className="shrink-0 font-mono text-[10px] font-semibold text-slate-400">
-              {fixture.teamB?.shortName}
-            </span>
-          </div>
-        </div>
-
-        {/* Live / Completed Score Summary */}
-        {fixture.scoreSummary && (
-          <div className="mt-3 rounded-lg border border-[#384358] bg-[#1B2438] px-3 py-2 font-mono text-xs font-bold text-[#FFA586] tabular-nums">
-            {fixture.scoreSummary}
-          </div>
-        )}
-      </div>
-
-      {/* Footer: Date/Time, Venue & Note */}
-      <div className="mt-3.5 space-y-1.5 border-t border-[#384358]/80 pt-3 text-[11px] text-slate-300">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <Clock className="h-3.5 w-3.5 shrink-0 text-[#FFA586]" aria-hidden="true" />
-          <span className="font-medium text-white">
-            {localTime || fixture.dateLabel || 'Time TBD'}
-          </span>
-          {fixture.dailyStartIst && (
-            <span className="font-mono text-[10px] text-slate-400">
-              ({fixture.dateLabel} • {fixture.dailyStartIst})
-            </span>
-          )}
-        </div>
-
-        <div className="flex min-w-0 items-center gap-2 text-slate-400">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
-          <span className="truncate">{fixture.venue}</span>
-        </div>
-
-        {fixture.statusNote && (
-          <p className="pt-0.5 text-[11px] leading-snug text-[#FFA586]/90">
-            {fixture.statusNote}
-          </p>
-        )}
-      </div>
-    </Card>
+        </Card>
+      </motion.div>
+    </Link>
   );
 }
 
@@ -312,111 +345,123 @@ export function FixturesSection({ demoMatches = [], currentDemoMatch = null }) {
             />
           ))}
         </div>
-      ) : activeTab === 'live' ? (
-        fixtures.live.length > 0 ? (
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-            {fixtures.live.map((fx) => (
-              <FixtureCard key={fx.id} fixture={fx} nowMs={nowMs} />
-            ))}
-          </div>
-        ) : (
-          <Card className="p-5">
-            <EmptyState
-              icon={Radio}
-              title="No external matches live right now"
-              description="Check the Upcoming tab for kickoff times, or jump into the Featured Live Match centre above."
-              action={
-                <Link
-                  to="/live"
-                  className="inline-flex rounded-full bg-[#B51A2B] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#991524]"
-                >
-                  Open Live Match
-                </Link>
-              }
-            />
-          </Card>
-        )
-      ) : activeTab === 'upcoming' ? (
-        filteredUpcoming.length > 0 ? (
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
-            {filteredUpcoming.map((fx) => (
-              <FixtureCard key={fx.id} fixture={fx} nowMs={nowMs} />
-            ))}
-          </div>
-        ) : (
-          <Card className="p-5">
-            <EmptyState
-              icon={CalendarClock}
-              title={`No ${formatFilter === 'ALL' ? '' : formatFilter + ' '}upcoming fixtures`}
-              description="Switch the format filter to All to browse every scheduled 2026–27 match."
-            />
-          </Card>
-        )
       ) : (
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
-          {hasDemoInn1Done && (
-            <Link to="/live" className="block min-w-0">
-              <Card className="h-full min-w-0 overflow-hidden border-[#FFA586]/35 p-4 transition hover:border-[#FFA586]">
-                <div className="flex items-center justify-between text-[10px]">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#541A2E]/70 px-2.5 py-0.5 font-mono font-bold text-[#FFA586] uppercase">
-                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                    1st Innings Complete
-                  </span>
-                  <span className="font-mono text-slate-400">
-                    {currentDemoMatch.format || 'T20'}
-                  </span>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`${activeTab}-${formatFilter}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: BROADCAST_EASE }}
+          >
+            {activeTab === 'live' ? (
+              fixtures.live.length > 0 ? (
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                  {fixtures.live.map((fx) => (
+                    <FixtureCard key={fx.id} fixture={fx} nowMs={nowMs} />
+                  ))}
                 </div>
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <TeamLogo code={inn1.battingShortName} name={inn1.battingTeam} size="sm" />
-                    <p className="font-display text-base font-bold text-white">
-                      {inn1.battingTeam}
-                    </p>
-                  </div>
-                  <span className="font-score text-3xl font-extrabold text-white tabular-nums">
-                    {inn1.runs}
-                    <span className="text-slate-500">/</span>
-                    {inn1.wickets}
-                  </span>
+              ) : (
+                <Card className="p-5">
+                  <EmptyState
+                    icon={Radio}
+                    title="No external matches live right now"
+                    description="Check the Upcoming tab for kickoff times, or jump into the Featured Live Match centre above."
+                    action={
+                      <Link
+                        to="/live"
+                        className="inline-flex rounded-full bg-[#B51A2B] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#991524]"
+                      >
+                        Open Live Match
+                      </Link>
+                    }
+                  />
+                </Card>
+              )
+            ) : activeTab === 'upcoming' ? (
+              filteredUpcoming.length > 0 ? (
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+                  {filteredUpcoming.map((fx) => (
+                    <FixtureCard key={fx.id} fixture={fx} nowMs={nowMs} />
+                  ))}
                 </div>
-                <p className="mt-2 font-mono text-xs text-slate-400 tabular-nums">
-                  {inn1.overs} ov • RR {Number(inn1.runRate || 0).toFixed(2)} • Extras{' '}
-                  {inn1.extras ?? 0}
-                </p>
-              </Card>
-            </Link>
-          )}
+              ) : (
+                <Card className="p-5">
+                  <EmptyState
+                    icon={CalendarClock}
+                    title={`No ${formatFilter === 'ALL' ? '' : formatFilter + ' '}upcoming fixtures`}
+                    description="Switch the format filter to All to browse every scheduled 2026–27 match."
+                  />
+                </Card>
+              )
+            ) : (
+              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+                {hasDemoInn1Done && (
+                  <Link to="/live" className="block min-w-0">
+                    <Card className="h-full min-w-0 overflow-hidden border-[#FFA586]/35 p-4 transition hover:border-[#FFA586]">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#541A2E]/70 px-2.5 py-0.5 font-mono font-bold text-[#FFA586] uppercase">
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                          1st Innings Complete
+                        </span>
+                        <span className="font-mono text-slate-400">
+                          {currentDemoMatch.format || 'T20'}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <TeamLogo code={inn1.battingShortName} name={inn1.battingTeam} size="sm" />
+                          <p className="font-display text-base font-bold text-white">
+                            {inn1.battingTeam}
+                          </p>
+                        </div>
+                        <span className="font-score text-3xl font-extrabold text-white tabular-nums">
+                          {inn1.runs}
+                          <span className="text-slate-500">/</span>
+                          {inn1.wickets}
+                        </span>
+                      </div>
+                      <p className="mt-2 font-mono text-xs text-slate-400 tabular-nums">
+                        {inn1.overs} ov • RR {Number(inn1.runRate || 0).toFixed(2)} • Extras{' '}
+                        {inn1.extras ?? 0}
+                      </p>
+                    </Card>
+                  </Link>
+                )}
 
-          {demoCompleted.map((m) => (
-            <Link key={m.matchId} to={`/match/${m.matchId}`} className="block min-w-0">
-              <Card className="h-full min-w-0 overflow-hidden p-4 transition hover:border-[#FFA586]/40">
-                <div className="flex items-center justify-between text-[10px]">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#384358] bg-[#1B2438] px-2 py-0.5 font-mono font-bold text-slate-200 uppercase">
-                    <CheckCircle2 className="h-3 w-3 text-[#FFA586]" aria-hidden="true" />
-                    Final • {m.format || 'T20'}
-                  </span>
-                  <span className="text-slate-400">{m.venue}</span>
-                </div>
-                <p className="font-display mt-3 text-base font-bold text-white">{m.title}</p>
-                {m.result && <p className="mt-2 text-xs font-semibold text-[#FFA586]">{m.result}</p>}
-              </Card>
-            </Link>
-          ))}
+                {demoCompleted.map((m) => (
+                  <Link key={m.matchId} to={`/match/${m.matchId}`} className="block min-w-0">
+                    <Card className="h-full min-w-0 overflow-hidden p-4 transition hover:border-[#FFA586]/40">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#384358] bg-[#1B2438] px-2 py-0.5 font-mono font-bold text-slate-200 uppercase">
+                          <CheckCircle2 className="h-3 w-3 text-[#FFA586]" aria-hidden="true" />
+                          Final • {m.format || 'T20'}
+                        </span>
+                        <span className="text-slate-400">{m.venue}</span>
+                      </div>
+                      <p className="font-display mt-3 text-base font-bold text-white">{m.title}</p>
+                      {m.result && <p className="mt-2 text-xs font-semibold text-[#FFA586]">{m.result}</p>}
+                    </Card>
+                  </Link>
+                ))}
 
-          {fixtures.completed.map((fx) => (
-            <FixtureCard key={fx.id} fixture={fx} nowMs={nowMs} />
-          ))}
+                {fixtures.completed.map((fx) => (
+                  <FixtureCard key={fx.id} fixture={fx} nowMs={nowMs} />
+                ))}
 
-          {completedCount === 0 && (
-            <Card className="p-5 md:col-span-2 lg:col-span-3">
-              <EmptyState
-                icon={CheckCircle2}
-                title="No completed fixtures yet"
-                description="Finished matches and completed innings appear here automatically."
-              />
-            </Card>
-          )}
-        </div>
+                {completedCount === 0 && (
+                  <Card className="p-5 md:col-span-2 lg:col-span-3">
+                    <EmptyState
+                      icon={CheckCircle2}
+                      title="No completed fixtures yet"
+                      description="Finished matches and completed innings appear here automatically."
+                    />
+                  </Card>
+                )}
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
       )}
     </section>
   );

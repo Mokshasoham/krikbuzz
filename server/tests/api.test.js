@@ -934,5 +934,32 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
       assert.ok(item.id && item.title && item.venue && item.format);
       assert.ok(!Number.isNaN(new Date(item.startTime).getTime()), `Invalid startTime on ${item.id}`);
     }
+
+    const ausNz = [...res.body.live, ...res.body.upcoming, ...res.body.completed].find(
+      (f) => f.id === 'aus-nz-3rd-test-2026'
+    );
+    assert.ok(ausNz);
+    assert.equal(ausNz.hasScorecard, true);
+    assert.ok(Array.isArray(ausNz.inningsScores) && ausNz.inningsScores.length >= 1);
+  });
+
+  it('GET /api/fixtures/:id returns full verified scorecard details and 404 for unknown fixture', async () => {
+    const res = await request.get('/api/fixtures/aus-nz-3rd-test-2026');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.fixture.id, 'aus-nz-3rd-test-2026');
+    assert.equal(res.body.fixture.details.innings[0].runs, 81);
+    assert.equal(res.body.fixture.details.innings[0].wickets, 3);
+    assert.equal(res.body.fixture.details.innings[0].overs, '29.0');
+    assert.ok(res.body.fixture.details.innings[0].batting.length >= 5);
+    assert.ok(res.body.fixture.details.innings[0].bowling.length >= 4);
+
+    const saEng = await request.get('/api/fixtures/sa-eng-2nd-test-2026');
+    assert.equal(saEng.status, 200);
+    assert.equal(saEng.body.fixture.details.innings.length, 2);
+    assert.equal(saEng.body.fixture.details.innings[0].runs, 247);
+    assert.equal(saEng.body.fixture.details.innings[1].runs, 8);
+
+    const missing = await request.get('/api/fixtures/does-not-exist');
+    assert.equal(missing.status, 404);
   });
 });
