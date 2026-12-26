@@ -48,6 +48,8 @@ export const env = {
     60000
   ),
   moderationFailClosed: process.env.MODERATION_FAIL_CLOSED === 'true',
+  cricketApiKey: (process.env.CRICKET_API_KEY || '').trim(),
+  cricketApiCacheMs: parseIntBounded(process.env.CRICKET_API_CACHE_MS, 900000, 60000, 3600000),
 };
 
 export function validateRuntimeEnv() {

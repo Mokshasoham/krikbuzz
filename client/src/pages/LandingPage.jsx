@@ -1,8 +1,6 @@
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
-  CalendarClock,
-  CheckCircle2,
   Crosshair,
   Flame,
   Radio,
@@ -16,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BallFeed } from '../components/BallFeed.jsx';
 import { ConnectionBadge } from '../components/ConnectionBadge.jsx';
+import { FixturesSection } from '../components/FixturesSection.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
 import {
   BROADCAST_EASE,
@@ -38,7 +37,6 @@ export default function LandingPage() {
   const { isAuthenticated } = useAuth();
 
   const [matchesList, setMatchesList] = useState([]);
-  const [fixtureTab, setFixtureTab] = useState('completed');
 
   useEffect(() => {
     let active = true;
@@ -56,8 +54,6 @@ export default function LandingPage() {
     };
   }, [match?.status, match?.cycle]);
 
-  const upcomingMatches = matchesList.filter((m) => m.status === 'upcoming');
-  const completedMatches = matchesList.filter((m) => m.status === 'completed');
   const inn1 = match?.inningsSummary?.[1];
   const inn2 = match?.inningsSummary?.[2];
   const recentBalls = [...currentCycleBalls].reverse().slice(0, 8);
@@ -268,166 +264,8 @@ export default function LandingPage() {
           </section>
         )}
 
-        {/* Upcoming & Completed Matches */}
-        <section aria-label="Match schedule and results" className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#FFA586] uppercase">
-                Fixtures & Results
-              </p>
-              <h2 className="font-display mt-0.5 text-xl font-bold tracking-tight text-white">
-                Upcoming & Completed
-              </h2>
-            </div>
-
-            <div className="flex rounded-lg border border-[#384358] bg-[#1B2438] p-0.5 font-mono text-[11px]">
-              <button
-                type="button"
-                onClick={() => setFixtureTab('completed')}
-                className={`rounded-md px-3 py-1.5 font-semibold transition ${
-                  fixtureTab === 'completed'
-                    ? 'bg-[#B51A2B] text-white'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Completed ({completedMatches.length + (match?.innings === 2 && inn1 ? 1 : 0)})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFixtureTab('upcoming')}
-                className={`rounded-md px-3 py-1.5 font-semibold transition ${
-                  fixtureTab === 'upcoming'
-                    ? 'bg-[#B51A2B] text-white'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Upcoming ({upcomingMatches.length})
-              </button>
-            </div>
-          </div>
-
-          {fixtureTab === 'completed' ? (
-            <div className="grid gap-3 md:grid-cols-2">
-              {completedMatches.map((m) => (
-                <Link key={m.matchId} to={`/match/${m.matchId}`} className="block">
-                  <Card className="h-full p-4 transition hover:border-[#384358]">
-                    <div className="flex items-center justify-between text-[10px]">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#384358] bg-[#384358]/55 px-2 py-0.5 font-mono font-bold text-slate-300 uppercase">
-                        <CheckCircle2 className="h-3 w-3 text-[#FFA586]" aria-hidden="true" />
-                        Final • {m.format || 'T20'}
-                      </span>
-                      <span className="text-slate-400">{m.venue}</span>
-                    </div>
-                    <p className="font-display mt-3 text-base font-bold text-white">{m.title}</p>
-                    {m.inningsSummary?.[1] && (
-                      <div className="mt-2 space-y-1.5 font-mono text-xs text-slate-300 tabular-nums">
-                        <div className="flex items-center justify-between">
-                          <span className="flex items-center gap-2">
-                            <TeamLogo code={m.inningsSummary[1].battingShortName} size="xs" />
-                            {m.inningsSummary[1].battingShortName}
-                          </span>
-                          <span>
-                            {m.inningsSummary[1].runs}/{m.inningsSummary[1].wickets} (
-                            {m.inningsSummary[1].overs})
-                          </span>
-                        </div>
-                        {m.inningsSummary[2] && (
-                          <div className="flex items-center justify-between">
-                            <span className="flex items-center gap-2">
-                              <TeamLogo code={m.inningsSummary[2].battingShortName} size="xs" />
-                              {m.inningsSummary[2].battingShortName}
-                            </span>
-                            <span>
-                              {m.inningsSummary[2].runs}/{m.inningsSummary[2].wickets} (
-                              {m.inningsSummary[2].overs})
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    {m.result && (
-                      <p className="mt-2.5 text-xs font-semibold text-[#FFA586]">{m.result}</p>
-                    )}
-                  </Card>
-                </Link>
-              ))}
-
-              {match?.innings === 2 && inn1 && match.status !== 'completed' && (
-                <Link to="/live" className="block">
-                  <Card className="h-full border-[#384358] p-4 transition hover:border-[#384358]">
-                    <div className="flex items-center justify-between text-[10px]">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#384358] bg-[#384358]/60 px-2 py-0.5 font-mono font-bold text-[#FFA586] uppercase">
-                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                        1st Innings Complete
-                      </span>
-                      <span className="text-slate-400">{match.format || 'T20'}</span>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <TeamLogo code={inn1.battingShortName} name={inn1.battingTeam} size="sm" />
-                        <p className="font-display text-base font-bold text-white">
-                          {inn1.battingTeam}
-                        </p>
-                      </div>
-                      <span className="font-score text-3xl font-extrabold text-white tabular-nums">
-                        {inn1.runs}
-                        <span className="text-slate-500">/</span>
-                        {inn1.wickets}
-                      </span>
-                    </div>
-                    <p className="mt-2 font-mono text-xs text-slate-400 tabular-nums">
-                      {inn1.overs} overs • Run rate {Number(inn1.runRate || 0).toFixed(2)} • Extras{' '}
-                      {inn1.extras ?? 0}
-                    </p>
-                  </Card>
-                </Link>
-              )}
-
-              {completedMatches.length === 0 && !(match?.innings === 2 && inn1) && (
-                <Card className="p-5 md:col-span-2">
-                  <EmptyState
-                    icon={CheckCircle2}
-                    title="Live match currently in progress"
-                    description="Completed innings and finished match results appear here automatically as games conclude."
-                  />
-                </Card>
-              )}
-            </div>
-          ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {upcomingMatches.length > 0 ? (
-                upcomingMatches.map((m) => (
-                  <Card key={m.matchId} className="p-4">
-                    <div className="flex items-center justify-between text-[10px]">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#FFA586]/35 bg-[#541A2E]/60 px-2 py-0.5 font-mono font-bold text-[#FFA586] uppercase">
-                        <CalendarClock className="h-3 w-3" aria-hidden="true" />
-                        Upcoming • {m.format || 'T20'}
-                      </span>
-                      <span className="text-slate-400">{m.venue}</span>
-                    </div>
-                    <p className="font-display mt-3 text-base font-bold text-white">{m.title}</p>
-                  </Card>
-                ))
-              ) : (
-                <Card className="p-5 md:col-span-2">
-                  <EmptyState
-                    icon={CalendarClock}
-                    title="No upcoming fixtures scheduled"
-                    description="When the current T20 match finishes, the next match begins automatically in the Live Match Centre."
-                    action={
-                      <Link
-                        to="/live"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#B51A2B] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#991524]"
-                      >
-                        Watch Current Match
-                      </Link>
-                    }
-                  />
-                </Card>
-              )}
-            </div>
-          )}
-        </section>
+        {/* 2026–27 Live & Upcoming Cricket Schedule */}
+        <FixturesSection demoMatches={matchesList} currentDemoMatch={match} />
 
         {/* Live Commentary & Featured Players / Team Stats */}
         <section aria-label="Commentary and player statistics" className="grid gap-5 lg:grid-cols-12">

@@ -205,7 +205,7 @@ export function deriveUmpireSignal(ball, pacing) {
 const TONE_CLASSES = {
   red: {
     pill: 'bg-[#B51A2B] text-white border-[#c82336]',
-    card: 'border-[#B51A2B]/60 bg-[#541A2E]/75',
+    card: 'border-[#B51A2B]/65 bg-[#541A2E]',
     text: 'text-white',
     bar: 'bg-[#B51A2B]',
   },
@@ -223,7 +223,7 @@ const TONE_CLASSES = {
   },
   amber: {
     pill: 'bg-[#541A2E] text-[#FFA586] border-[#FFA586]/35',
-    card: 'border-[#FFA586]/35 bg-[#541A2E]/45',
+    card: 'border-[#FFA586]/40 bg-[#541A2E]',
     text: 'text-[#FFA586]',
     bar: 'bg-[#FFA586]',
   },

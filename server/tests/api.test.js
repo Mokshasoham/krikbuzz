@@ -920,4 +920,19 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     simulatorManager.timing = defaultTiming;
     simulatorManager.intervalMs = defaultTiming.intervalMs;
   });
+
+  it('GET /api/fixtures serves verified 2026-27 live & upcoming cricket matches with valid UTC timestamps', async () => {
+    const res = await request.get('/api/fixtures');
+    assert.equal(res.status, 200);
+    assert.ok(Array.isArray(res.body.live));
+    assert.ok(Array.isArray(res.body.upcoming));
+    assert.ok(Array.isArray(res.body.completed));
+    assert.ok(res.body.live.length + res.body.upcoming.length + res.body.completed.length >= 10);
+    assert.equal(res.body.source, 'schedule-snapshot');
+
+    for (const item of [...res.body.live, ...res.body.upcoming, ...res.body.completed]) {
+      assert.ok(item.id && item.title && item.venue && item.format);
+      assert.ok(!Number.isNaN(new Date(item.startTime).getTime()), `Invalid startTime on ${item.id}`);
+    }
+  });
 });

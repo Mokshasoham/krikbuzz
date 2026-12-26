@@ -5,6 +5,7 @@ import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import fixtureRoutes from './routes/fixtureRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import matchRoutes from './routes/matchRoutes.js';
 import { AppError } from './utils/errors.js';
@@ -61,6 +62,7 @@ export function createApp() {
   app.use('/api', healthRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/matches', matchRoutes);
+  app.use('/api/fixtures', fixtureRoutes);
   app.use('/api/admin', adminRoutes);
 
   app.use(notFoundHandler);
