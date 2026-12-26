@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { askMatch } from '../controllers/askController.js';
-import { getChat, sendChat } from '../controllers/chatController.js';
+import { getChat, reactToChat, sendChat } from '../controllers/chatController.js';
 import {
   getMatch,
   getMatchBalls,
@@ -22,6 +22,13 @@ export const chatRateLimiter = createSlidingWindowRateLimiter({
   message: 'Too many chat messages. Limit is 5 messages per 10 seconds.',
 });
 
+export const reactionRateLimiter = createSlidingWindowRateLimiter({
+  maxRequests: 30,
+  windowMs: 10_000,
+  keyBy: 'user',
+  message: 'Slow down on reactions. Limit is 30 reactions per 10 seconds.',
+});
+
 export const askRateLimiter = createSlidingWindowRateLimiter({
   maxRequests: Number.parseInt(process.env.ASK_RATE_LIMIT_MAX || '10', 10) || 10,
   windowMs: 60_000,
@@ -41,6 +48,7 @@ router.post('/:id/predictions', authenticate, requireRole('fan'), submitPredicti
 
 router.get('/:id/chat', getChat);
 router.post('/:id/chat', authenticate, chatRateLimiter, sendChat);
+router.post('/:id/chat/:messageId/react', authenticate, reactionRateLimiter, reactToChat);
 
 router.post('/:id/ask', authenticate, askRateLimiter, askMatch);
 

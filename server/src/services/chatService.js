@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Ball } from '../models/Ball.js';
 import { Chat } from '../models/Chat.js';
 import { Match } from '../models/Match.js';
@@ -5,6 +6,23 @@ import { AppError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { wsHub } from '../ws/wsServer.js';
 import { generateBallCommentary, moderateChatText } from './geminiService.js';
+
+export const ALLOWED_REACTIONS = ['🔥', '👏', '🏏', '😮', '😂', '❤️'];
+
+function serializeReactions(reactions) {
+  if (!reactions) return [];
+  const entries =
+    reactions instanceof Map ? Array.from(reactions.entries()) : Object.entries(reactions);
+  const out = [];
+  for (const [emoji, users] of entries) {
+    if (!ALLOWED_REACTIONS.includes(emoji)) continue;
+    const userIds = Array.isArray(users) ? users.map(String) : [];
+    if (userIds.length > 0) {
+      out.push({ emoji, count: userIds.length, userIds });
+    }
+  }
+  return out;
+}
 
 export async function getRecentChatMessages(matchId, limit = 50) {
   const exists = await Match.exists({ matchId });
@@ -25,6 +43,7 @@ export async function getRecentChatMessages(matchId, limit = 50) {
     userRole: m.userRole,
     text: m.text,
     moderationProvider: m.moderationProvider,
+    reactions: serializeReactions(m.reactions),
     createdAt: m.createdAt,
   }));
 }
@@ -88,6 +107,7 @@ export async function postChatMessage({ matchId, user, text }) {
     userRole: saved.userRole,
     text: saved.text,
     moderationProvider: saved.moderationProvider,
+    reactions: [],
     createdAt: saved.createdAt,
   };
 
@@ -98,6 +118,62 @@ export async function postChatMessage({ matchId, user, text }) {
   });
 
   return payload;
+}
+
+export async function toggleChatReaction({ matchId, messageId, user, emoji }) {
+  const cleanEmoji = typeof emoji === 'string' ? emoji.trim() : '';
+  if (!ALLOWED_REACTIONS.includes(cleanEmoji)) {
+    throw new AppError(
+      `Unsupported reaction emoji. Allowed: ${ALLOWED_REACTIONS.join(' ')}`,
+      400,
+      'INVALID_REACTION'
+    );
+  }
+  if (!mongoose.Types.ObjectId.isValid(messageId)) {
+    throw new AppError('Invalid chat message ID', 400, 'INVALID_MESSAGE_ID');
+  }
+
+  const userIdStr = (user._id || user.id).toString();
+  const field = `reactions.${cleanEmoji}`;
+
+  // Atomic check-then-toggle avoids lost updates on concurrent reactions
+  const removed = await Chat.findOneAndUpdate(
+    { _id: messageId, matchId, [field]: userIdStr },
+    { $pull: { [field]: userIdStr } },
+    { new: true }
+  ).lean();
+
+  let updated = removed;
+  let reacted = false;
+
+  if (!updated) {
+    updated = await Chat.findOneAndUpdate(
+      { _id: messageId, matchId },
+      { $addToSet: { [field]: userIdStr } },
+      { new: true }
+    ).lean();
+    reacted = true;
+  }
+
+  if (!updated) {
+    throw new AppError('Chat message not found', 404, 'CHAT_MESSAGE_NOT_FOUND');
+  }
+
+  const reactions = serializeReactions(updated.reactions);
+
+  wsHub.broadcastEvent(matchId, {
+    type: 'chat_reaction',
+    matchId,
+    messageId: updated._id.toString(),
+    reactions,
+  });
+
+  return {
+    messageId: updated._id.toString(),
+    emoji: cleanEmoji,
+    reacted,
+    reactions,
+  };
 }
 
 /**

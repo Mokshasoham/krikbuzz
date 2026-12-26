@@ -33,6 +33,11 @@ const chatSchema = new mongoose.Schema(
       enum: ['gemini', 'local-fallback'],
       default: 'gemini',
     },
+    reactions: {
+      type: Map,
+      of: [String],
+      default: () => ({}),
+    },
   },
   {
     timestamps: true,

@@ -1,6 +1,7 @@
 import {
   getRecentChatMessages,
   postChatMessage,
+  toggleChatReaction,
 } from '../services/chatService.js';
 import { asyncHandler } from '../utils/errors.js';
 
@@ -16,4 +17,14 @@ export const sendChat = asyncHandler(async (req, res) => {
     text: req.body?.text,
   });
   res.status(201).json({ message });
+});
+
+export const reactToChat = asyncHandler(async (req, res) => {
+  const result = await toggleChatReaction({
+    matchId: req.params.id,
+    messageId: req.params.messageId,
+    user: req.user,
+    emoji: req.body?.emoji,
+  });
+  res.status(200).json(result);
 });

@@ -962,4 +962,73 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     const missing = await request.get('/api/fixtures/does-not-exist');
     assert.equal(missing.status, 404);
   });
+
+  it('supports persistent real-time emoji reactions on chat messages with toggle and validation', async () => {
+    chatRateLimiter.reset();
+    const sent = await request
+      .post('/api/matches/demo/chat')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ text: 'What a cover drive! 🔥' });
+    assert.equal(sent.status, 201);
+    const msgId = sent.body.message.id;
+    assert.deepEqual(sent.body.message.reactions, []);
+
+    const { ws, messages } = await openWs('/ws?matchId=demo&since=999999');
+    await waitFor(() => messages.some((m) => m.type === 'sync_complete'), 2000);
+
+    // Unauthenticated rejected with 401
+    const unauth = await request
+      .post(`/api/matches/demo/chat/${msgId}/react`)
+      .send({ emoji: '🔥' });
+    assert.equal(unauth.status, 401);
+
+    // Unsupported emoji rejected with 400
+    const badEmoji = await request
+      .post(`/api/matches/demo/chat/${msgId}/react`)
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ emoji: '💩' });
+    assert.equal(badEmoji.status, 400);
+
+    // Add reaction -> persisted + broadcast
+    const addRes = await request
+      .post(`/api/matches/demo/chat/${msgId}/react`)
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ emoji: '🔥' });
+    assert.equal(addRes.status, 200);
+    assert.equal(addRes.body.reacted, true);
+    assert.equal(addRes.body.reactions.length, 1);
+    assert.equal(addRes.body.reactions[0].emoji, '🔥');
+    assert.equal(addRes.body.reactions[0].count, 1);
+
+    const gotBroadcast = await waitFor(
+      () => messages.some((m) => m.type === 'chat_reaction' && m.messageId === msgId),
+      2000
+    );
+    assert.equal(gotBroadcast, true);
+
+    // Second user adds same reaction -> count 2
+    const addRes2 = await request
+      .post(`/api/matches/demo/chat/${msgId}/react`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ emoji: '🔥' });
+    assert.equal(addRes2.status, 200);
+    assert.equal(addRes2.body.reactions[0].count, 2);
+
+    // Verify persisted in GET /chat
+    const chatList = await request.get('/api/matches/demo/chat?limit=20');
+    const fetched = chatList.body.messages.find((m) => m.id === msgId);
+    assert.ok(fetched);
+    assert.equal(fetched.reactions[0].count, 2);
+
+    // First user toggles off -> count 1
+    const removeRes = await request
+      .post(`/api/matches/demo/chat/${msgId}/react`)
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ emoji: '🔥' });
+    assert.equal(removeRes.status, 200);
+    assert.equal(removeRes.body.reacted, false);
+    assert.equal(removeRes.body.reactions[0].count, 1);
+
+    ws.close();
+  });
 });

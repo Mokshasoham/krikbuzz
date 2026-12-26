@@ -299,6 +299,15 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
           setMessages((prev) => prev.filter((m) => m.id !== payload.messageId));
           break;
         }
+        case 'chat_reaction': {
+          if (!payload.messageId || !Array.isArray(payload.reactions)) break;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === payload.messageId ? { ...m, reactions: payload.reactions } : m
+            )
+          );
+          break;
+        }
         case 'leaderboard': {
           if (Array.isArray(payload.leaderboard)) {
             setLeaderboard(payload.leaderboard);
