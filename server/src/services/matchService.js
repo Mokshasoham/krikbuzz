@@ -141,25 +141,31 @@ export async function buildMatchSnapshot(matchDoc, { includeScorecards = true } 
   return base;
 }
 
-export async function listMatches(isSimulatorRunningFn) {
+export async function listMatches(isSimulatorRunningFn, getSimulatorStatusFn) {
   const matches = await Match.find().sort({ matchId: 1 });
   const snapshots = await Promise.all(
     matches.map(async (match) => {
       const snap = await buildMatchSnapshot(match, { includeScorecards: true });
       snap.simulatorRunning = isSimulatorRunningFn ? isSimulatorRunningFn(match.matchId) : false;
+      if (getSimulatorStatusFn) {
+        snap.simulator = getSimulatorStatusFn(match.matchId);
+      }
       return snap;
     })
   );
   return snapshots;
 }
 
-export async function getMatchById(matchId, isSimulatorRunningFn) {
+export async function getMatchById(matchId, isSimulatorRunningFn, getSimulatorStatusFn) {
   const match = await Match.findOne({ matchId });
   if (!match) {
     throw new AppError(`Match '${matchId}' not found`, 404, 'MATCH_NOT_FOUND');
   }
   const snap = await buildMatchSnapshot(match, { includeScorecards: true });
   snap.simulatorRunning = isSimulatorRunningFn ? isSimulatorRunningFn(match.matchId) : false;
+  if (getSimulatorStatusFn) {
+    snap.simulator = getSimulatorStatusFn(match.matchId);
+  }
   return snap;
 }
 

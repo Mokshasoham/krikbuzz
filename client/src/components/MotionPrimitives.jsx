@@ -95,61 +95,88 @@ export function BroadcastEventOverlay({ event }) {
   const configs = {
     four: {
       label: 'FOUR',
-      sub: 'RACING TO THE BOUNDARY',
-      accent: 'from-[#00e5ff] via-[#8ef7ff] to-[#00b4d8]',
+      sub: 'BOUNDARY • +4 RUNS',
+      accent: 'from-[#00e5ff] via-[#9cf8ff] to-[#00b4d8]',
       border: 'border-[#00e5ff]/60',
-      glow: 'shadow-[0_0_40px_rgba(0,229,255,0.35)]',
+      glow: 'shadow-[0_0_40px_rgba(0,229,255,0.34)]',
       bar: 'bg-[#00e5ff]',
+      ring: 'bg-[#00e5ff]/18',
+      durationSec: 3.2,
+      scaleClass: 'px-5 py-3',
+      textClass: 'text-3xl sm:text-4xl',
+      hasPulse: false,
     },
     six: {
       label: 'SIX!',
-      sub: 'MAXIMUM INTO THE STANDS',
-      accent: 'from-[#c6ff00] via-[#e8ff85] to-[#94e600]',
-      border: 'border-[#c6ff00]/65',
-      glow: 'shadow-[0_0_44px_rgba(198,255,0,0.4)]',
+      sub: 'MAXIMUM • INTO THE STANDS',
+      accent: 'from-[#c6ff00] via-[#eeff9e] to-[#8ae600]',
+      border: 'border-[#c6ff00]/75',
+      glow: 'shadow-[0_0_58px_rgba(198,255,0,0.48)]',
       bar: 'bg-[#c6ff00]',
+      ring: 'bg-[#c6ff00]/22',
+      durationSec: 4.2,
+      scaleClass: 'px-6 py-4',
+      textClass: 'text-4xl sm:text-5xl',
+      hasPulse: true,
     },
     wicket: {
-      label: 'WICKET',
-      sub: 'BREAKTHROUGH IN THE MIDDLE',
-      accent: 'from-[#ff3b5c] via-[#ff8fa3] to-[#e11d48]',
-      border: 'border-[#ff3b5c]/65',
-      glow: 'shadow-[0_0_44px_rgba(255,59,92,0.4)]',
+      label: 'WICKET!',
+      sub: 'BIG BREAKTHROUGH',
+      accent: 'from-[#ff3b5c] via-[#ff9eb0] to-[#e11d48]',
+      border: 'border-[#ff3b5c]/80',
+      glow: 'shadow-[0_0_62px_rgba(255,59,92,0.5)]',
       bar: 'bg-[#ff3b5c]',
+      ring: 'bg-[#ff3b5c]/24',
+      durationSec: 5.2,
+      scaleClass: 'px-6 py-4',
+      textClass: 'text-4xl sm:text-5xl',
+      hasPulse: true,
     },
   };
 
   const cfg = event ? configs[event.kind] : null;
+  const durationSec = (event?.durationMs ? event.durationMs / 1000 : cfg?.durationSec) || 3.2;
 
   return (
     <AnimatePresence>
       {event && cfg && (
         <motion.div
           key={event.id}
-          initial={{ opacity: 0, x: 40, scale: 0.94 }}
+          initial={{ opacity: 0, x: 42, scale: cfg.hasPulse ? 0.86 : 0.94 }}
           animate={{ opacity: 1, x: 0, scale: 1 }}
-          exit={{ opacity: 0, x: 24, scale: 0.96 }}
-          transition={{ duration: 0.28, ease: BROADCAST_EASE }}
+          exit={{ opacity: 0, x: 24, scale: 0.95 }}
+          transition={cfg.hasPulse ? SPRING_SNAPPY : { duration: 0.28, ease: BROADCAST_EASE }}
           aria-live="assertive"
           className="pointer-events-none fixed bottom-24 left-1/2 z-50 w-max max-w-[92vw] -translate-x-1/2 sm:top-20 sm:right-6 sm:bottom-auto sm:left-auto sm:translate-x-0"
         >
           <div
-            className={`relative overflow-hidden rounded-xl border bg-[#07080b]/95 px-5 py-3 backdrop-blur-xl ${cfg.border} ${cfg.glow}`}
+            className={`relative overflow-hidden rounded-xl border bg-[#07080b]/96 backdrop-blur-xl ${cfg.scaleClass} ${cfg.border} ${cfg.glow}`}
           >
+            {cfg.hasPulse && (
+              <motion.span
+                aria-hidden="true"
+                initial={{ opacity: 0.65, scale: 0.6 }}
+                animate={{ opacity: 0, scale: 2.3 }}
+                transition={{ duration: 0.95, ease: BROADCAST_EASE }}
+                className={`pointer-events-none absolute -left-6 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full blur-xl ${cfg.ring}`}
+              />
+            )}
             <motion.div
               initial={{ scaleX: 1 }}
               animate={{ scaleX: 0 }}
-              transition={{ duration: 2.6, ease: 'linear' }}
-              className={`absolute right-0 bottom-0 left-0 h-[2px] origin-left ${cfg.bar}`}
+              transition={{ duration: durationSec, ease: 'linear' }}
+              className={`absolute right-0 bottom-0 left-0 h-[3px] origin-left ${cfg.bar}`}
             />
-            <div className="flex items-center gap-3.5">
-              <span
-                className={`font-score bg-gradient-to-r bg-clip-text text-3xl font-extrabold tracking-wide text-transparent sm:text-4xl ${cfg.accent}`}
+            <div className="relative flex items-center gap-3.5">
+              <motion.span
+                animate={cfg.hasPulse ? { scale: [1, 1.09, 1] } : undefined}
+                transition={{ duration: 0.45, ease: BROADCAST_EASE }}
+                className={`font-score bg-gradient-to-r bg-clip-text font-extrabold tracking-wide text-transparent ${cfg.textClass} ${cfg.accent}`}
               >
                 {cfg.label}
-              </span>
-              <div className="border-l border-white/10 pl-3">
-                <p className="text-[10px] font-bold tracking-[0.16em] text-zinc-300 uppercase">
+              </motion.span>
+              <div className="border-l border-white/12 pl-3">
+                <p className="text-[10px] font-bold tracking-[0.16em] text-zinc-200 uppercase">
                   {cfg.sub}
                 </p>
                 {event.detail && (

@@ -43,12 +43,15 @@ async function bootstrap() {
     wsPath: '/ws',
     demoMatchId: env.demoMatchId,
     simulatorIntervalMs: env.simulatorIntervalMs,
+    simulatorFourDelayMs: env.simulatorFourDelayMs,
+    simulatorSixDelayMs: env.simulatorSixDelayMs,
+    simulatorWicketDelayMs: env.simulatorWicketDelayMs,
+    simulatorOverBreakMs: env.simulatorOverBreakMs,
+    simulatorInningsBreakMs: env.simulatorInningsBreakMs,
   });
 
   if (env.simulatorAutoStart) {
-    await simulatorManager.start(env.demoMatchId, {
-      intervalMs: env.simulatorIntervalMs,
-    });
+    await simulatorManager.start(env.demoMatchId);
   }
 }
 

@@ -19,7 +19,7 @@ const { processAsyncBallCommentary } = await import('../src/services/chatService
 const { setGeminiTestOverride } = await import('../src/services/geminiService.js');
 const { ensureDemoMatch } = await import('../src/services/matchService.js');
 const { scoreOverPredictions, voidUnplayedOverPredictions } = await import('../src/services/predictionService.js');
-const { simulatorManager } = await import('../src/services/simulatorService.js');
+const { computeNextDeliveryPacing, simulatorManager } = await import('../src/services/simulatorService.js');
 const { loginRateLimiter, signupRateLimiter } = await import('../src/routes/authRoutes.js');
 const { askRateLimiter, chatRateLimiter } = await import('../src/routes/matchRoutes.js');
 const {
@@ -53,7 +53,7 @@ function openWs(path) {
 async function waitFor(predicate, timeoutMs = 4000, intervalMs = 25) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    if (predicate()) return true;
+    if (await predicate()) return true;
     await new Promise((r) => setTimeout(r, intervalMs));
   }
   return false;
@@ -625,7 +625,15 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     // 3. Simulator continues generating & persisting balls with ZERO connected WS clients
     assert.equal(wsHub.getClientCount('demo'), 0);
     const beforeCount = await Ball.countDocuments({ matchId: 'demo' });
-    await simulatorManager.start('demo', { intervalMs: 120 });
+    await simulatorManager.start('demo', {
+      intervalMs: 120,
+      fourDelayMs: 0,
+      sixDelayMs: 0,
+      wicketDelayMs: 0,
+      overBreakMs: 0,
+      inningsBreakMs: 0,
+      cycleCooldownMs: 0,
+    });
     const generatedWithZeroClients = await waitFor(
       async () => (await Ball.countDocuments({ matchId: 'demo' })) >= beforeCount + 3,
       3000,
@@ -791,5 +799,125 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     assert.equal(avgRes.body.refused, false);
     assert.ok(avgRes.body.answer.toLowerCase().includes('average match run rate'));
     assert.ok(avgRes.body.answer.includes(String(avgRes.body.groundedFacts.matchRunRate)));
+  });
+
+  it('paces deliveries realistically across events, runs 2 full overs without overlap, handles pause/resume & restart', async () => {
+    const defaultTiming = {
+      intervalMs: 10000,
+      fourDelayMs: 3000,
+      sixDelayMs: 4000,
+      wicketDelayMs: 6000,
+      overBreakMs: 18000,
+      inningsBreakMs: 25000,
+      cycleCooldownMs: 25000,
+    };
+
+    // 1. Exact pacing table math
+    assert.deepEqual(
+      computeNextDeliveryPacing({ runs: 1, wicket: false, overJustCompleted: false }, defaultTiming),
+      { delayMs: 10000, phase: 'live', reason: 'normal' }
+    );
+    assert.deepEqual(
+      computeNextDeliveryPacing({ runs: 4, wicket: false, overJustCompleted: false }, defaultTiming),
+      { delayMs: 13000, phase: 'live', reason: 'four' }
+    );
+    assert.deepEqual(
+      computeNextDeliveryPacing({ runs: 6, wicket: false, overJustCompleted: false }, defaultTiming),
+      { delayMs: 14000, phase: 'live', reason: 'six' }
+    );
+    assert.deepEqual(
+      computeNextDeliveryPacing({ runs: 0, wicket: true, overJustCompleted: false }, defaultTiming),
+      { delayMs: 16000, phase: 'live', reason: 'wicket' }
+    );
+    assert.deepEqual(
+      computeNextDeliveryPacing({ runs: 0, wicket: false, overJustCompleted: true }, defaultTiming),
+      { delayMs: 18000, phase: 'over_break', reason: 'over_break' }
+    );
+    assert.deepEqual(
+      computeNextDeliveryPacing({ runs: 0, wicket: true, overJustCompleted: true }, defaultTiming),
+      { delayMs: 18000, phase: 'over_break', reason: 'over_break_wicket' }
+    );
+    assert.deepEqual(
+      computeNextDeliveryPacing({ runs: 0, wicket: false, overJustCompleted: true, transition: 'to_innings_2' }, defaultTiming),
+      { delayMs: 25000, phase: 'innings_break', reason: 'innings_break' }
+    );
+    assert.deepEqual(
+      computeNextDeliveryPacing({ runs: 4, wicket: false, overJustCompleted: false, transition: 'match_completed' }, defaultTiming),
+      { delayMs: 25000, phase: 'match_completed', reason: 'match_completed' }
+    );
+
+    // 2. Run simulator continuously for 2 full completed overs with scaled event delays
+    const testTiming = {
+      intervalMs: 100,
+      fourDelayMs: 60,
+      sixDelayMs: 80,
+      wicketDelayMs: 120,
+      overBreakMs: 240,
+      inningsBreakMs: 320,
+      cycleCooldownMs: 320,
+    };
+
+    const { Match } = await import('../src/models/Match.js');
+    const matchBefore = await Match.findOne({ matchId: 'demo' }).lean();
+    const startSeq = matchBefore.lastSeq;
+    const startOvers = matchBefore.state.completedOvers;
+
+    const { ws, messages } = await openWs(`/ws?matchId=demo&since=${startSeq}`);
+    await waitFor(() => messages.some((m) => m.type === 'sync_complete'), 2000);
+
+    // Calling start twice MUST NOT create overlapping timers
+    await simulatorManager.start('demo', testTiming);
+    const secondStart = await simulatorManager.start('demo', testTiming);
+    assert.equal(secondStart.running, true);
+    assert.equal(simulatorManager.timers.size, 1);
+
+    // Wait for at least 2 full overs to complete
+    const twoOversDone = await waitFor(async () => {
+      const m = await Match.findOne({ matchId: 'demo' }).lean();
+      return (
+        m.innings > matchBefore.innings ||
+        m.cycle > matchBefore.cycle ||
+        m.state.completedOvers >= startOvers + 2
+      );
+    }, 10000, 35);
+    await simulatorManager.pause('demo');
+    assert.equal(twoOversDone, true, 'Expected simulator to complete at least 2 overs');
+
+    const streamBalls = messages.filter((m) => m.type === 'ball');
+    assert.ok(streamBalls.length >= 12, `Expected >=12 deliveries across 2 overs, got ${streamBalls.length}`);
+
+    // Strictly monotonic sequence ordering with zero duplicates or gaps
+    for (let i = 0; i < streamBalls.length; i += 1) {
+      assert.equal(streamBalls[i].seq, startSeq + i + 1);
+    }
+
+    // Over-break (or innings-break) status event emitted on WS
+    const breakEvents = messages.filter(
+      (m) => m.type === 'match_status' && (m.phase === 'over_break' || m.phase === 'innings_break')
+    );
+    assert.ok(breakEvents.length >= 1, 'Expected at least one over/innings break WS event');
+
+    // Check pause actually stops timer (no extra ball after 350ms)
+    const seqAtPause = (await Match.findOne({ matchId: 'demo' }).lean()).lastSeq;
+    await new Promise((r) => setTimeout(r, 350));
+    const seqAfterWait = (await Match.findOne({ matchId: 'demo' }).lean()).lastSeq;
+    assert.equal(seqAfterWait, seqAtPause, 'Paused simulator must not emit deliveries');
+
+    ws.close();
+
+    // 3. Restart safety: persisted future nextBallAt delays next delivery safely
+    const futureAt = new Date(Date.now() + 260);
+    await Match.updateOne(
+      { matchId: 'demo' },
+      { $set: { 'state.pacingPhase': 'over_break', 'state.nextBallAt': futureAt } }
+    );
+    const restarted = await simulatorManager.start('demo', testTiming);
+    assert.equal(restarted.phase, 'over_break');
+    assert.ok(restarted.lastDelayMs >= 150, `Expected remaining break delay >=150ms, got ${restarted.lastDelayMs}ms`);
+    await simulatorManager.pause('demo');
+
+    // 4. Restore default production timing metadata for cleanliness
+    simulatorManager.timing = defaultTiming;
+    simulatorManager.intervalMs = defaultTiming.intervalMs;
   });
 });

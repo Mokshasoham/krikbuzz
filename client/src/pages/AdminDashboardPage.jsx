@@ -193,6 +193,53 @@ export default function AdminDashboardPage() {
                     Simulate Next Ball
                   </motion.button>
                 </div>
+
+                {overview.simulator.timing && (
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-white/[0.07] pt-3.5 font-mono text-[10px] text-zinc-400">
+                    <span className="rounded-md border border-white/10 bg-[#090b0e] px-2.5 py-1">
+                      Phase:{' '}
+                      <strong className="text-[#c6ff00] uppercase">
+                        {overview.simulator.phase || (overview.simulator.running ? 'live' : 'paused')}
+                      </strong>
+                    </span>
+                    <span className="rounded-md border border-white/10 bg-[#090b0e] px-2.5 py-1">
+                      Ball:{' '}
+                      <strong className="text-white">
+                        {(overview.simulator.timing.intervalMs / 1000).toFixed(1)}s
+                      </strong>
+                    </span>
+                    <span className="rounded-md border border-[#00e5ff]/20 bg-[#00e5ff]/[0.05] px-2.5 py-1">
+                      4:{' '}
+                      <strong className="text-[#66f0ff]">
+                        +{(overview.simulator.timing.fourDelayMs / 1000).toFixed(0)}s
+                      </strong>
+                    </span>
+                    <span className="rounded-md border border-[#c6ff00]/20 bg-[#c6ff00]/[0.05] px-2.5 py-1">
+                      6:{' '}
+                      <strong className="text-[#d6ff4d]">
+                        +{(overview.simulator.timing.sixDelayMs / 1000).toFixed(0)}s
+                      </strong>
+                    </span>
+                    <span className="rounded-md border border-[#ff3b5c]/25 bg-[#ff3b5c]/[0.06] px-2.5 py-1">
+                      W:{' '}
+                      <strong className="text-[#ff8aa0]">
+                        +{(overview.simulator.timing.wicketDelayMs / 1000).toFixed(0)}s
+                      </strong>
+                    </span>
+                    <span className="rounded-md border border-white/10 bg-[#090b0e] px-2.5 py-1">
+                      Over Break:{' '}
+                      <strong className="text-white">
+                        {(overview.simulator.timing.overBreakMs / 1000).toFixed(0)}s
+                      </strong>
+                    </span>
+                    <span className="rounded-md border border-white/10 bg-[#090b0e] px-2.5 py-1">
+                      Innings Break:{' '}
+                      <strong className="text-white">
+                        {(overview.simulator.timing.inningsBreakMs / 1000).toFixed(0)}s
+                      </strong>
+                    </span>
+                  </div>
+                )}
               </Card>
 
               {/* System KPI Grid */}

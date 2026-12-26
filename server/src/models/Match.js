@@ -58,6 +58,12 @@ const matchSchema = new mongoose.Schema(
       innings2Overs: { type: String, default: '0.0' },
       paused: { type: Boolean, default: false },
       completedAt: { type: Date, default: null },
+      pacingPhase: {
+        type: String,
+        enum: ['live', 'over_break', 'innings_break', 'match_completed', 'paused'],
+        default: 'live',
+      },
+      nextBallAt: { type: Date, default: null },
     },
   },
   {

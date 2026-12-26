@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Crosshair, Flame, Shield, Trophy } from 'lucide-react';
+import { Clock, Crosshair, Flame, Shield, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 import { getBallBadgeTone, getLiveCreasePlayers } from '../lib/format.js';
@@ -10,15 +10,25 @@ import {
   SPRING_SNAPPY,
 } from './MotionPrimitives.jsx';
 
-export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls }) {
+export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pacingProp }) {
   const socketCtx = useMatchSocket();
   const activeBalls = balls ?? socketCtx.currentCycleBalls ?? [];
+  const pacing = pacingProp ?? socketCtx.pacing;
 
   const [flashClass, setFlashClass] = useState('');
   const [burstEvent, setBurstEvent] = useState(null);
+  const [nowTs, setNowTs] = useState(() => Date.now());
   const prevSeqRef = useRef(null);
   const flashTimerRef = useRef(null);
   const eventTimerRef = useRef(null);
+
+  // Smooth countdown ticker whenever a nextBallAt timestamp is active
+  useEffect(() => {
+    if (!pacing?.nextBallAt) return undefined;
+    setNowTs(Date.now());
+    const id = setInterval(() => setNowTs(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [pacing?.nextBallAt]);
 
   const crease = useMemo(
     () => getLiveCreasePlayers(match, activeBalls),
@@ -49,30 +59,34 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls }) {
 
     let nextFlash = 'flash-score';
     let eventKind = null;
+    let durationMs = 1200;
 
     if (latestBall.wicket) {
       nextFlash = 'flash-wicket';
       eventKind = 'wicket';
-    } else if (latestBall.runs === 6 && !latestBall.extraType) {
+      durationMs = 5200;
+    } else if (latestBall.runs === 6) {
       nextFlash = 'flash-six';
       eventKind = 'six';
-    } else if (latestBall.runs === 4 && !latestBall.extraType) {
+      durationMs = 4200;
+    } else if (latestBall.runs === 4) {
       nextFlash = 'flash-four';
       eventKind = 'four';
+      durationMs = 3200;
     }
 
     setFlashClass(nextFlash);
     if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
-    flashTimerRef.current = setTimeout(() => setFlashClass(''), 1200);
+    flashTimerRef.current = setTimeout(() => setFlashClass(''), Math.min(durationMs, 1800));
 
     if (eventKind) {
       const detail =
         eventKind === 'wicket'
           ? `${latestBall.dismissedPlayer || latestBall.batter} (${latestBall.wicketType || 'out'})`
           : `${latestBall.batter} off ${latestBall.bowler}`;
-      setBurstEvent({ id: latestBall.seq, kind: eventKind, detail });
+      setBurstEvent({ id: latestBall.seq, kind: eventKind, detail, durationMs });
       if (eventTimerRef.current) clearTimeout(eventTimerRef.current);
-      eventTimerRef.current = setTimeout(() => setBurstEvent(null), 2700);
+      eventTimerRef.current = setTimeout(() => setBurstEvent(null), durationMs);
     }
   }, [latestBall]);
 
@@ -103,6 +117,20 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls }) {
     100,
     (((Number(sb.overs?.split?.('.')[0]) || 0) * 6 + legalInOver) / (oversLimit * 6)) * 100
   );
+
+  // Live pacing countdown & break transition metadata
+  const targetMs = pacing?.nextBallAt ? new Date(pacing.nextBallAt).getTime() : 0;
+  const remainingSec = targetMs > nowTs ? Math.ceil((targetMs - nowTs) / 1000) : 0;
+  const breakDurationMs = pacing?.durationMs || 0;
+  const breakProgressPct =
+    breakDurationMs > 0 && targetMs > nowTs
+      ? Math.min(100, Math.max(0, (1 - (targetMs - nowTs) / breakDurationMs) * 100))
+      : 100;
+  const isOverBreak = pacing?.phase === 'over_break' && remainingSec > 0;
+  const isInningsBreak = pacing?.phase === 'innings_break' && remainingSec > 0;
+  const isMatchCooldown = pacing?.phase === 'match_completed' && remainingSec > 0;
+  const showBreakBanner = isOverBreak || isInningsBreak || isMatchCooldown;
+  const isPaused = pacing?.phase === 'paused' || pacing?.running === false;
 
   return (
     <>
@@ -137,9 +165,19 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls }) {
           {/* Row 1: Broadcast Meta Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c6ff00]/35 bg-[#c6ff00]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.12em] text-[#d6ff4d] uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#c6ff00] live-dot" />
-                {match.status === 'completed' ? 'FINAL' : 'LIVE'}
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.12em] uppercase ${
+                  isPaused
+                    ? 'border-[#ffb800]/35 bg-[#ffb800]/12 text-[#ffd059]'
+                    : 'border-[#c6ff00]/35 bg-[#c6ff00]/12 text-[#d6ff4d]'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isPaused ? 'bg-[#ffb800]' : 'bg-[#c6ff00] live-dot'
+                  }`}
+                />
+                {match.status === 'completed' ? 'FINAL' : isPaused ? 'PAUSED' : 'LIVE'}
               </span>
               <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-300 uppercase">
                 {match.format || 'T20'} • INN {sb.innings}
@@ -278,6 +316,89 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls }) {
             </div>
           </div>
 
+          {/* Over-Completed / Innings Break / Match Cooldown Transition Banner */}
+          <AnimatePresence>
+            {showBreakBanner && (
+              <motion.div
+                key={pacing.phase}
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.28, ease: BROADCAST_EASE }}
+                role="status"
+                aria-live="polite"
+                className={`mt-4 overflow-hidden rounded-lg border px-3.5 py-2.5 ${
+                  isInningsBreak
+                    ? 'border-[#00e5ff]/35 bg-[#00e5ff]/[0.07]'
+                    : isMatchCooldown
+                    ? 'border-[#ffb800]/35 bg-[#ffb800]/[0.07]'
+                    : 'border-[#c6ff00]/30 bg-[#c6ff00]/[0.06]'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2">
+                    <Clock
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        isInningsBreak
+                          ? 'text-[#00e5ff]'
+                          : isMatchCooldown
+                          ? 'text-[#ffb800]'
+                          : 'text-[#c6ff00]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono text-[10px] font-bold tracking-[0.12em] text-white uppercase">
+                      {isInningsBreak
+                        ? 'Innings Break'
+                        : isMatchCooldown
+                        ? 'Next Match Starting'
+                        : `End of Over ${pacing.completedOver ?? sb.completedOvers}`}
+                    </span>
+                    {isInningsBreak && sb.target && (
+                      <span className="hidden text-[11px] text-zinc-300 sm:inline">
+                        • Target <strong className="font-mono text-[#ffb800]">{sb.target}</strong>
+                      </span>
+                    )}
+                    {isOverBreak && (
+                      <span className="hidden text-[11px] text-zinc-400 sm:inline">
+                        • Lock your next-over prediction
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={`font-mono text-[11px] font-bold tabular-nums ${
+                      isInningsBreak
+                        ? 'text-[#66f0ff]'
+                        : isMatchCooldown
+                        ? 'text-[#ffd059]'
+                        : 'text-[#d6ff4d]'
+                    }`}
+                  >
+                    {isInningsBreak
+                      ? `2nd inn in ${remainingSec}s`
+                      : isMatchCooldown
+                      ? `Starts in ${remainingSec}s`
+                      : `Next over in ${remainingSec}s`}
+                  </span>
+                </div>
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                  <motion.div
+                    className={`h-full rounded-full ${
+                      isInningsBreak
+                        ? 'bg-[#00e5ff]'
+                        : isMatchCooldown
+                        ? 'bg-[#ffb800]'
+                        : 'bg-[#c6ff00]'
+                    }`}
+                    initial={false}
+                    animate={{ width: `${breakProgressPct}%` }}
+                    transition={{ duration: 0.25, ease: 'linear' }}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* Row 4: Live Batter & Bowler Strip (strictly from real stored scorecards) */}
           {(crease.striker || crease.bowler) && (
             <div className="mt-4 grid gap-2 border-t border-white/[0.07] pt-4 sm:grid-cols-3">
@@ -360,6 +481,11 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls }) {
               {crease.activeOver && (
                 <span className="rounded border border-white/10 bg-white/[0.03] px-1.5 py-0.5 font-mono text-[9px] text-zinc-400 tabular-nums">
                   OV {crease.activeOver} ({Math.min(legalCountInCurrentOver, 6)}/6)
+                </span>
+              )}
+              {!showBreakBanner && !isPaused && remainingSec > 0 && (
+                <span className="hidden rounded border border-white/8 bg-white/[0.02] px-1.5 py-0.5 font-mono text-[9px] text-zinc-500 tabular-nums sm:inline">
+                  NEXT ~{remainingSec}s
                 </span>
               )}
             </div>

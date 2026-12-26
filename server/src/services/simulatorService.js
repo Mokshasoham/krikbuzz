@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { DEMO_MAX_WICKETS } from '../config/teams.js';
 import { env } from '../config/env.js';
 import { Ball } from '../models/Ball.js';
@@ -134,13 +135,98 @@ function generateDeliveryOutcome({ legalBallsInMatch, wickets, isChasing, requir
   }
 }
 
+export function getDefaultTiming() {
+  return {
+    intervalMs: env.simulatorIntervalMs,
+    fourDelayMs: env.simulatorFourDelayMs,
+    sixDelayMs: env.simulatorSixDelayMs,
+    wicketDelayMs: env.simulatorWicketDelayMs,
+    overBreakMs: env.simulatorOverBreakMs,
+    inningsBreakMs: env.simulatorInningsBreakMs,
+    cycleCooldownMs: env.demoCycleCooldownMs,
+  };
+}
+
+function clampDelay(val, fallback, min, max) {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.min(Math.max(Math.round(val), min), max);
+}
+
+export function resolveTiming(overrides = {}, base = getDefaultTiming()) {
+  return {
+    intervalMs: clampDelay(overrides.intervalMs, base.intervalMs, 100, 60000),
+    fourDelayMs: clampDelay(overrides.fourDelayMs, base.fourDelayMs, 0, 30000),
+    sixDelayMs: clampDelay(overrides.sixDelayMs, base.sixDelayMs, 0, 30000),
+    wicketDelayMs: clampDelay(overrides.wicketDelayMs, base.wicketDelayMs, 0, 30000),
+    overBreakMs: clampDelay(overrides.overBreakMs, base.overBreakMs, 0, 60000),
+    inningsBreakMs: clampDelay(overrides.inningsBreakMs, base.inningsBreakMs, 0, 120000),
+    cycleCooldownMs: clampDelay(overrides.cycleCooldownMs, base.cycleCooldownMs, 0, 120000),
+  };
+}
+
+/**
+ * Compute post-delivery delay so boundaries, wickets, completed overs, and
+ * innings breaks breathe like a real cricket broadcast.
+ */
+export function computeNextDeliveryPacing(
+  { wicket = false, runs = 0, overJustCompleted = false, transition = null },
+  timing = getDefaultTiming()
+) {
+  if (transition === 'to_innings_2') {
+    return {
+      delayMs: timing.inningsBreakMs,
+      phase: 'innings_break',
+      reason: 'innings_break',
+    };
+  }
+
+  if (transition === 'match_completed') {
+    return {
+      delayMs: timing.cycleCooldownMs,
+      phase: 'match_completed',
+      reason: 'match_completed',
+    };
+  }
+
+  let eventExtraMs = 0;
+  let reason = 'normal';
+  if (wicket) {
+    eventExtraMs = timing.wicketDelayMs;
+    reason = 'wicket';
+  } else if (runs === 6) {
+    eventExtraMs = timing.sixDelayMs;
+    reason = 'six';
+  } else if (runs === 4) {
+    eventExtraMs = timing.fourDelayMs;
+    reason = 'four';
+  }
+
+  const eventDelayMs = timing.intervalMs + eventExtraMs;
+
+  if (overJustCompleted) {
+    return {
+      delayMs: Math.max(timing.overBreakMs, eventDelayMs),
+      phase: 'over_break',
+      reason: eventExtraMs > 0 ? `over_break_${reason}` : 'over_break',
+    };
+  }
+
+  return {
+    delayMs: eventDelayMs,
+    phase: 'live',
+    reason,
+  };
+}
+
 class MatchSimulatorManager {
   constructor() {
-    this.timers = new Map(); // matchId -> Interval ID
-    this.cooldownTimers = new Map(); // matchId -> Timeout ID for demo cycle reset
+    this.timers = new Map(); // matchId -> Timeout ID (at most 1 per matchId)
+    this.runTokens = new Map(); // matchId -> active token (invalidated on pause/stop)
     this.locks = new Map(); // matchId -> Promise chain (strict serialization)
+    this.meta = new Map(); // matchId -> { phase, nextBallAt, lastDelayMs, lastReason, completedOver, innings, target, timing }
     this.commentaryHook = null;
-    this.intervalMs = env.simulatorIntervalMs;
+    this.timing = getDefaultTiming();
+    this.intervalMs = this.timing.intervalMs;
   }
 
   /**
@@ -152,15 +238,24 @@ class MatchSimulatorManager {
   }
 
   isRunning(matchId = env.demoMatchId) {
-    return this.timers.has(matchId);
+    return this.runTokens.has(matchId);
   }
 
   getStatus(matchId = env.demoMatchId) {
+    const info = this.meta.get(matchId);
+    const running = this.runTokens.has(matchId);
+    const timing = info?.timing || this.timing;
     return {
       matchId,
-      running: this.timers.has(matchId),
-      intervalMs: this.intervalMs,
-      coolingDown: this.cooldownTimers.has(matchId),
+      running,
+      phase: running ? info?.phase || 'live' : 'paused',
+      intervalMs: timing.intervalMs,
+      nextBallAt: running ? info?.nextBallAt || null : null,
+      lastDelayMs: info?.lastDelayMs ?? null,
+      lastReason: info?.lastReason ?? null,
+      completedOver: info?.completedOver ?? null,
+      coolingDown: running && info?.phase === 'match_completed',
+      timing,
     };
   }
 
@@ -178,49 +273,186 @@ class MatchSimulatorManager {
     return next;
   }
 
-  async start(matchId = env.demoMatchId, { intervalMs = env.simulatorIntervalMs } = {}) {
-    await ensureDemoMatch(matchId);
-    await Match.updateOne({ matchId }, { $set: { 'state.paused': false } });
-
-    this.intervalMs = Math.min(Math.max(intervalMs, 100), 3000);
-
-    // Guarantee single simulator instance per matchId.
-    if (this.timers.has(matchId)) {
-      logger.debug('simulator.already_running', { matchId });
-      return this.getStatus(matchId);
+  clearTimer(matchId) {
+    const timer = this.timers.get(matchId);
+    if (timer) {
+      clearTimeout(timer);
+      this.timers.delete(matchId);
     }
+  }
 
-    const timer = setInterval(() => {
-      this.tick(matchId).catch((err) => {
+  scheduleNext(matchId, token, { delayMs, phase, reason, completedOver = null, innings = null, target = null, message = null }) {
+    // Never re-arm if paused/stopped while an async tick was in flight
+    if (this.runTokens.get(matchId) !== token) return;
+
+    this.clearTimer(matchId);
+    const safeDelay = Math.max(0, Math.round(delayMs));
+    const nextBallAtIso = new Date(Date.now() + safeDelay).toISOString();
+    const existing = this.meta.get(matchId);
+    const timing = existing?.timing || this.timing;
+
+    this.meta.set(matchId, {
+      phase,
+      nextBallAt: nextBallAtIso,
+      lastDelayMs: safeDelay,
+      lastReason: reason,
+      completedOver,
+      innings,
+      target,
+      timing,
+    });
+
+    const timer = setTimeout(() => {
+      this.timers.delete(matchId);
+      this.tick(matchId, token).catch((err) => {
         logger.error('simulator.tick_failed', { matchId, message: err.message });
+        // Recover cleanly without stopping the continuous demo simulator
+        if (this.runTokens.get(matchId) === token) {
+          this.scheduleNext(matchId, token, {
+            delayMs: timing.intervalMs,
+            phase: 'live',
+            reason: 'retry_after_error',
+          });
+        }
       });
-    }, this.intervalMs);
+    }, safeDelay);
 
     this.timers.set(matchId, timer);
-    logger.info('simulator.started', { matchId, intervalMs: this.intervalMs });
 
     wsHub.broadcastEvent(matchId, {
       type: 'match_status',
       matchId,
       simulatorRunning: true,
       paused: false,
+      phase,
+      reason,
+      nextBallAt: nextBallAtIso,
+      durationMs: safeDelay,
+      completedOver,
+      innings,
+      target,
+      message,
+    });
+  }
+
+  async start(matchId = env.demoMatchId, options = {}) {
+    const match = await ensureDemoMatch(matchId);
+    const hasOverrides = Object.keys(options).some((k) => options[k] !== undefined);
+    const nextTiming = hasOverrides
+      ? resolveTiming(options, this.timing)
+      : this.meta.get(matchId)?.timing || this.timing;
+
+    this.timing = nextTiming;
+    this.intervalMs = nextTiming.intervalMs;
+
+    // Guarantee a single non-overlapping simulator loop per matchId.
+    if (this.runTokens.has(matchId)) {
+      logger.debug('simulator.already_running', { matchId });
+      return this.getStatus(matchId);
+    }
+
+    const token = crypto.randomUUID();
+    this.runTokens.set(matchId, token);
+
+    // Compute safe initial delay across server restarts without cutting active breaks short.
+    let initialPhase = match.status === 'completed' ? 'match_completed' : 'live';
+    let initialDelayMs = nextTiming.intervalMs;
+    let initialReason = 'startup';
+
+    const maxAllowedBreak = Math.max(
+      nextTiming.intervalMs,
+      nextTiming.overBreakMs,
+      nextTiming.inningsBreakMs,
+      nextTiming.cycleCooldownMs
+    );
+
+    if (match.status === 'completed' && match.state?.completedAt) {
+      const elapsed = Date.now() - new Date(match.state.completedAt).getTime();
+      initialDelayMs = Math.max(0, nextTiming.cycleCooldownMs - elapsed);
+      initialReason = 'resume_cooldown';
+    } else if (match.state?.nextBallAt) {
+      const remaining = new Date(match.state.nextBallAt).getTime() - Date.now();
+      if (remaining > 0) {
+        initialDelayMs = Math.min(remaining, maxAllowedBreak);
+        initialPhase =
+          match.state.pacingPhase && match.state.pacingPhase !== 'paused'
+            ? match.state.pacingPhase
+            : 'live';
+        initialReason = 'resume_break';
+      }
+    }
+
+    await Match.updateOne(
+      { matchId },
+      {
+        $set: {
+          'state.paused': false,
+          'state.pacingPhase': initialPhase,
+          'state.nextBallAt': new Date(Date.now() + initialDelayMs),
+        },
+      }
+    );
+
+    this.meta.set(matchId, {
+      phase: initialPhase,
+      nextBallAt: new Date(Date.now() + initialDelayMs).toISOString(),
+      lastDelayMs: initialDelayMs,
+      lastReason: initialReason,
+      completedOver: null,
+      innings: match.innings,
+      target: match.target,
+      timing: nextTiming,
+    });
+
+    logger.info('simulator.started', {
+      matchId,
+      intervalMs: nextTiming.intervalMs,
+      fourDelayMs: nextTiming.fourDelayMs,
+      sixDelayMs: nextTiming.sixDelayMs,
+      wicketDelayMs: nextTiming.wicketDelayMs,
+      overBreakMs: nextTiming.overBreakMs,
+      inningsBreakMs: nextTiming.inningsBreakMs,
+      initialDelayMs,
+      initialPhase,
+    });
+
+    this.scheduleNext(matchId, token, {
+      delayMs: initialDelayMs,
+      phase: initialPhase,
+      reason: initialReason,
+      innings: match.innings,
+      target: match.target,
     });
 
     return this.getStatus(matchId);
   }
 
   async pause(matchId = env.demoMatchId) {
-    const timer = this.timers.get(matchId);
-    if (timer) {
-      clearInterval(timer);
-      this.timers.delete(matchId);
-    }
-    const cd = this.cooldownTimers.get(matchId);
-    if (cd) {
-      clearTimeout(cd);
-      this.cooldownTimers.delete(matchId);
-    }
-    await Match.updateOne({ matchId }, { $set: { 'state.paused': true } });
+    this.runTokens.delete(matchId);
+    this.clearTimer(matchId);
+
+    const existing = this.meta.get(matchId);
+    this.meta.set(matchId, {
+      phase: 'paused',
+      nextBallAt: null,
+      lastDelayMs: existing?.lastDelayMs ?? null,
+      lastReason: 'paused',
+      completedOver: null,
+      innings: existing?.innings ?? null,
+      target: existing?.target ?? null,
+      timing: existing?.timing || this.timing,
+    });
+
+    await Match.updateOne(
+      { matchId },
+      {
+        $set: {
+          'state.paused': true,
+          'state.pacingPhase': 'paused',
+          'state.nextBallAt': null,
+        },
+      }
+    );
     logger.info('simulator.paused', { matchId });
 
     wsHub.broadcastEvent(matchId, {
@@ -228,43 +460,96 @@ class MatchSimulatorManager {
       matchId,
       simulatorRunning: false,
       paused: true,
+      phase: 'paused',
+      nextBallAt: null,
     });
 
     return this.getStatus(matchId);
   }
 
   async resume(matchId = env.demoMatchId) {
-    return this.start(matchId, { intervalMs: this.intervalMs });
+    const timing = this.meta.get(matchId)?.timing || this.timing;
+    return this.start(matchId, timing);
   }
 
   stopAll() {
+    this.runTokens.clear();
     for (const timer of this.timers.values()) {
-      clearInterval(timer);
+      clearTimeout(timer);
     }
     this.timers.clear();
-    for (const cd of this.cooldownTimers.values()) {
-      clearTimeout(cd);
-    }
-    this.cooldownTimers.clear();
     logger.info('simulator.stopped_all');
   }
 
-  async tick(matchId) {
+  async tick(matchId, token) {
     return this.runExclusive(matchId, async () => {
+      if (this.runTokens.get(matchId) !== token) return null;
+
       const match = await Match.findOne({ matchId });
-      if (!match || match.state?.paused) return null;
+      if (!match || match.state?.paused) {
+        if (this.runTokens.get(matchId) === token) {
+          this.runTokens.delete(matchId);
+          this.clearTimer(matchId);
+        }
+        return null;
+      }
+
+      const timing = this.meta.get(matchId)?.timing || this.timing;
 
       if (match.status === 'completed') {
         const completedAt = match.state?.completedAt
           ? new Date(match.state.completedAt).getTime()
           : 0;
-        if (Date.now() - completedAt >= env.demoCycleCooldownMs) {
-          await this.startNextDemoCycle(match);
+        const remainingCooldown = timing.cycleCooldownMs - (Date.now() - completedAt);
+        if (remainingCooldown > 0) {
+          this.scheduleNext(matchId, token, {
+            delayMs: remainingCooldown,
+            phase: 'match_completed',
+            reason: 'match_completed_wait',
+            innings: match.innings,
+            target: match.target,
+          });
+          return null;
         }
+
+        await this.startNextDemoCycle(match);
+        this.scheduleNext(matchId, token, {
+          delayMs: timing.intervalMs,
+          phase: 'live',
+          reason: 'new_cycle_start',
+          innings: 1,
+          target: null,
+          message: `New demo match Cycle #${match.cycle} starting`,
+        });
         return null;
       }
 
-      return this.generateNextBallLocked(match);
+      const result = await this.generateNextBallLocked(match, { timing });
+      if (!result) return null;
+
+      const { ball, pacing, overJustCompleted, transition, completedOver, inningsAfter, targetAfter } =
+        result;
+
+      let message = null;
+      if (pacing.phase === 'over_break') {
+        message = `End of Over ${completedOver}`;
+      } else if (pacing.phase === 'innings_break') {
+        message = `Innings break — ${match.teams.teamB.name} need ${targetAfter} runs to win`;
+      } else if (pacing.phase === 'match_completed') {
+        message = match.result || 'Match completed';
+      }
+
+      this.scheduleNext(matchId, token, {
+        delayMs: pacing.delayMs,
+        phase: pacing.phase,
+        reason: pacing.reason,
+        completedOver: overJustCompleted ? completedOver : null,
+        innings: inningsAfter,
+        target: targetAfter,
+        message,
+      });
+
+      return ball;
     });
   }
 
@@ -277,7 +562,9 @@ class MatchSimulatorManager {
       if (match.status === 'completed') {
         await this.startNextDemoCycle(match);
       }
-      return this.generateNextBallLocked(match);
+      const timing = this.meta.get(matchId)?.timing || this.timing;
+      const result = await this.generateNextBallLocked(match, { timing });
+      return result.ball;
     });
   }
 
@@ -311,6 +598,8 @@ class MatchSimulatorManager {
       innings2Overs: '0.0',
       paused: Boolean(match.state?.paused),
       completedAt: null,
+      pacingPhase: match.state?.paused ? 'paused' : 'live',
+      nextBallAt: null,
     };
     await match.save();
 
@@ -325,13 +614,14 @@ class MatchSimulatorManager {
       matchId: match.matchId,
       cycle: nextCycle,
       status: 'live',
+      phase: match.state?.paused ? 'paused' : 'live',
       innings: 1,
       target: null,
       result: null,
     });
   }
 
-  async generateNextBallLocked(match) {
+  async generateNextBallLocked(match, { timing = this.timing } = {}) {
     const matchId = match.matchId;
     const cycle = match.cycle || 1;
     const currentInnings = match.innings;
@@ -423,6 +713,16 @@ class MatchSimulatorManager {
     } else if (currentInnings === 2 && (targetChased || inningsAllOut || inningsOversDone)) {
       transition = 'match_completed';
     }
+
+    const pacing = computeNextDeliveryPacing(
+      {
+        wicket: outcome.wicket,
+        runs: outcome.runs,
+        overJustCompleted,
+        transition,
+      },
+      timing
+    );
 
     const remainingRunsAfter =
       currentInnings === 2 && match.target !== null ? Math.max(match.target - st.runs, 0) : null;
@@ -527,8 +827,11 @@ class MatchSimulatorManager {
       scoreboard,
     });
 
-    // Advance match state (and handle innings transition / match completion)
+    // Advance match state (and persist pacing phase + nextBallAt for restart safety)
     match.lastSeq = seq;
+    st.pacingPhase = st.paused ? 'paused' : pacing.phase;
+    st.nextBallAt = st.paused ? null : new Date(Date.now() + pacing.delayMs);
+
     if (transition === 'to_innings_2') {
       match.target = st.runs + 1;
       match.innings = 2;
@@ -547,6 +850,7 @@ class MatchSimulatorManager {
         matchId,
         cycle,
         target: match.target,
+        breakMs: pacing.delayMs,
       });
     } else if (transition === 'match_completed') {
       match.status = 'completed';
@@ -564,12 +868,13 @@ class MatchSimulatorManager {
         matchId,
         cycle,
         result: match.result,
+        cooldownMs: pacing.delayMs,
       });
     }
 
     await match.save();
 
-    // 4. Broadcast persisted ball immediately (zero wait on AI commentary).
+    // 4. Broadcast persisted ball immediately (zero wait on AI commentary or break timers).
     wsHub.broadcastBall(matchId, ballDoc.toObject());
 
     if (transition === 'to_innings_2') {
@@ -578,8 +883,11 @@ class MatchSimulatorManager {
         matchId,
         cycle,
         status: 'live',
+        phase: 'innings_break',
         innings: 2,
         target: match.target,
+        durationMs: pacing.delayMs,
+        nextBallAt: st.nextBallAt ? st.nextBallAt.toISOString() : null,
         message: `Innings break complete — ${match.teams.teamB.name} need ${match.target} runs to win`,
       });
     } else if (transition === 'match_completed') {
@@ -588,9 +896,12 @@ class MatchSimulatorManager {
         matchId,
         cycle,
         status: 'completed',
+        phase: 'match_completed',
         innings: 2,
         target: match.target,
         result: match.result,
+        durationMs: pacing.delayMs,
+        nextBallAt: st.nextBallAt ? st.nextBallAt.toISOString() : null,
       });
     }
 
@@ -641,7 +952,15 @@ class MatchSimulatorManager {
       });
     }
 
-    return ballDoc.toObject();
+    return {
+      ball: ballDoc.toObject(),
+      pacing,
+      overJustCompleted,
+      transition,
+      completedOver: overNumber,
+      inningsAfter: match.innings,
+      targetAfter: match.target,
+    };
   }
 }
 

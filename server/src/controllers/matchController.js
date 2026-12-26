@@ -9,12 +9,19 @@ import { simulatorManager } from '../services/simulatorService.js';
 import { AppError, asyncHandler } from '../utils/errors.js';
 
 export const getMatches = asyncHandler(async (_req, res) => {
-  const matches = await listMatches((id) => simulatorManager.isRunning(id));
+  const matches = await listMatches(
+    (id) => simulatorManager.isRunning(id),
+    (id) => simulatorManager.getStatus(id)
+  );
   res.status(200).json({ matches });
 });
 
 export const getMatch = asyncHandler(async (req, res) => {
-  const match = await getMatchById(req.params.id, (id) => simulatorManager.isRunning(id));
+  const match = await getMatchById(
+    req.params.id,
+    (id) => simulatorManager.isRunning(id),
+    (id) => simulatorManager.getStatus(id)
+  );
   res.status(200).json({ match });
 });
 

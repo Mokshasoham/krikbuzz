@@ -22,6 +22,15 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
   const [lastScoreFlashAt, setLastScoreFlashAt] = useState(0);
   const [lastOverScoredToast, setLastOverScoredToast] = useState(null);
   const [lastPredictionUpdateAt, setLastPredictionUpdateAt] = useState(0);
+  const [pacing, setPacing] = useState({
+    phase: 'live',
+    nextBallAt: null,
+    durationMs: null,
+    completedOver: null,
+    message: null,
+    running: true,
+    timing: null,
+  });
   const [initialLoading, setInitialLoading] = useState(true);
   const [apiError, setApiError] = useState('');
 
@@ -54,6 +63,18 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
     try {
       const data = await apiRequest(`/api/matches/${matchId}`);
       setMatch(data.match);
+      if (data.match?.simulator) {
+        const sim = data.match.simulator;
+        setPacing((prev) => ({
+          ...prev,
+          running: Boolean(sim.running),
+          phase: sim.phase || (sim.running ? 'live' : 'paused'),
+          nextBallAt: sim.nextBallAt || null,
+          durationMs: sim.lastDelayMs ?? prev.durationMs,
+          completedOver: sim.completedOver ?? prev.completedOver,
+          timing: sim.timing || prev.timing,
+        }));
+      }
       setApiError('');
       return data.match;
     } catch (err) {
@@ -231,6 +252,22 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
           break;
         }
         case 'match_status': {
+          if (payload.phase || payload.nextBallAt !== undefined || payload.paused !== undefined) {
+            setPacing((prev) => ({
+              ...prev,
+              running:
+                payload.simulatorRunning !== undefined ? Boolean(payload.simulatorRunning) : prev.running,
+              phase: payload.paused ? 'paused' : payload.phase || prev.phase,
+              nextBallAt: payload.nextBallAt !== undefined ? payload.nextBallAt : prev.nextBallAt,
+              durationMs:
+                typeof payload.durationMs === 'number' ? payload.durationMs : prev.durationMs,
+              completedOver:
+                payload.completedOver !== undefined ? payload.completedOver : prev.completedOver,
+              message: payload.message !== undefined ? payload.message : prev.message,
+              innings: payload.innings ?? prev.innings,
+              target: payload.target !== undefined ? payload.target : prev.target,
+            }));
+          }
           refreshMatch();
           break;
         }
@@ -275,6 +312,18 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
         if (cancelled) return;
 
         setMatch(matchData.match);
+        if (matchData.match?.simulator) {
+          const sim = matchData.match.simulator;
+          setPacing({
+            running: Boolean(sim.running),
+            phase: sim.phase || (sim.running ? 'live' : 'paused'),
+            nextBallAt: sim.nextBallAt || null,
+            durationMs: sim.lastDelayMs ?? null,
+            completedOver: sim.completedOver ?? null,
+            message: null,
+            timing: sim.timing || null,
+          });
+        }
         setLeaderboard(lbData.leaderboard || []);
         setMessages(chatData.messages || []);
 
@@ -345,6 +394,7 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
         lastScoreFlashAt,
         lastOverScoredToast,
         lastPredictionUpdateAt,
+        pacing,
         initialLoading,
         apiError,
         refreshMatch: retryAll,
