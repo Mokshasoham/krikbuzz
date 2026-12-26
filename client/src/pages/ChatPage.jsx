@@ -14,7 +14,7 @@ export default function ChatPage() {
     <Layout>
       <div className="space-y-5">
         <div>
-          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-sky-400 uppercase">
+          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#FFA586] uppercase">
             Community Stream
           </p>
           <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -43,7 +43,7 @@ export default function ChatPage() {
 
               <div className="min-w-0 space-y-4 lg:col-span-4">
                 <Card className="p-4 sm:p-5">
-                  <SectionTitle icon={ShieldCheck} tone="emerald" title="Community Guidelines" />
+                  <SectionTitle icon={ShieldCheck} tone="peach" title="Community Guidelines" />
                   <p className="mt-3 text-xs leading-relaxed text-slate-400">
                     Keep the banter respectful and focused on the game. Abusive or offensive
                     messages are automatically filtered and never posted to the match feed.
@@ -51,7 +51,7 @@ export default function ChatPage() {
                 </Card>
 
                 <Card className="p-4 sm:p-5">
-                  <SectionTitle icon={Gauge} tone="amber" title="Fair-Play Pacing" />
+                  <SectionTitle icon={Gauge} tone="burgundy" title="Fair-Play Pacing" />
                   <p className="mt-3 text-xs leading-relaxed text-slate-400">
                     To keep the conversation readable for everyone during big moments, fans can post
                     up to <strong className="text-white">5 messages every 10 seconds</strong>.

@@ -15,7 +15,7 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
         subtitle="Live commentary updates for every delivery"
         action={
           displayBalls.length > 0 ? (
-            <span className="rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 font-mono text-[10px] text-slate-300 tabular-nums">
+            <span className="rounded-full border border-[#384358] bg-[#384358]/55 px-2.5 py-0.5 font-mono text-[10px] text-slate-300 tabular-nums">
               {displayBalls.length} shown
             </span>
           ) : null
@@ -38,14 +38,14 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
               const isWicket = Boolean(ball.wicket);
 
               const accentBorder = isWicket
-                ? 'border-red-500/35 bg-red-500/[0.04]'
+                ? 'border-[#B51A2B]/65 bg-[#541A2E]/45'
                 : isBoundarySix
-                ? 'border-emerald-500/35 bg-emerald-500/[0.04]'
+                ? 'border-[#FFA586]/40 bg-[#FFA586]/[0.07]'
                 : isBoundaryFour
-                ? 'border-sky-500/35 bg-sky-500/[0.04]'
+                ? 'border-[#384358] bg-[#384358]/40'
                 : isLatest
-                ? 'border-slate-600 bg-[#171d28]'
-                : 'border-slate-800/90 bg-[#0f131b]';
+                ? 'border-[#4a5771] bg-[#1B2438]'
+                : 'border-[#384358]/85 bg-[#1B2438]';
 
               return (
                 <motion.article
@@ -55,7 +55,7 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.24, ease: BROADCAST_EASE }}
-                  className={`rounded-xl border p-3 transition-colors hover:border-slate-700 ${accentBorder}`}
+                  className={`rounded-xl border p-3 transition-colors hover:border-[#384358] ${accentBorder}`}
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex shrink-0 flex-col items-center gap-1">
@@ -98,8 +98,8 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                           <span
                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${
                               ball.commentarySource === 'gemini'
-                                ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
-                                : 'border-slate-700 bg-slate-800/70 text-slate-400'
+                                ? 'border-[#FFA586]/40 bg-[#FFA586]/12 text-[#FFA586]'
+                                : 'border-[#384358] bg-[#384358]/55 text-slate-400'
                             }`}
                           >
                             <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
@@ -107,12 +107,12 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                           </span>
                         )}
                         {ball.extraType && (
-                          <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono uppercase text-amber-300">
+                          <span className="rounded-full border border-[#FFA586]/35 bg-[#541A2E]/60 px-2 py-0.5 font-mono uppercase text-[#FFA586]">
                             {ball.extraType} (+{ball.extras})
                           </span>
                         )}
                         {isWicket && (
-                          <span className="rounded-full border border-red-500/35 bg-red-500/15 px-2 py-0.5 font-mono font-bold uppercase text-red-300">
+                          <span className="rounded-full border border-[#B51A2B]/65 bg-[#541A2E]/75 px-2 py-0.5 font-mono font-bold uppercase text-[#FFA586]">
                             OUT • {ball.wicketType}
                           </span>
                         )}

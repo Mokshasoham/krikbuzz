@@ -33,7 +33,7 @@ export default function DashboardPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-emerald-400 uppercase">
+            <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#FFA586] uppercase">
               Fan Dashboard
             </p>
             <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -44,16 +44,16 @@ export default function DashboardPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               to="/live"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white uppercase transition hover:bg-emerald-500"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#B51A2B] px-4 py-2 text-xs font-semibold text-white uppercase transition hover:bg-[#991524]"
             >
               <Radio className="h-3.5 w-3.5" aria-hidden="true" />
               Live Match
             </Link>
             <Link
               to="/ask"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#384358] bg-[#384358]/55 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-[#384358]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 text-[#FFA586]" aria-hidden="true" />
               Ask Match
             </Link>
           </div>
@@ -69,7 +69,7 @@ export default function DashboardPage() {
               <StaggerItem>
                 <Card className="p-4">
                   <div className="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    <Trophy className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                    <Trophy className="h-3.5 w-3.5 text-[#FFA586]" aria-hidden="true" />
                     <span>Your Rank</span>
                   </div>
                   <p className="font-score mt-2 text-3xl font-bold leading-none text-white tabular-nums">
@@ -84,10 +84,10 @@ export default function DashboardPage() {
               <StaggerItem>
                 <Card className="p-4">
                   <div className="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    <Target className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                    <Target className="h-3.5 w-3.5 text-[#FFA586]" aria-hidden="true" />
                     <span>Next Open Over</span>
                   </div>
-                  <p className="font-score mt-2 text-3xl font-bold leading-none text-emerald-400 tabular-nums">
+                  <p className="font-score mt-2 text-3xl font-bold leading-none text-[#FFA586] tabular-nums">
                     {match?.scoreboard?.nextPredictableOver
                       ? `OV ${match.scoreboard.nextPredictableOver}`
                       : 'CLOSED'}
@@ -101,7 +101,7 @@ export default function DashboardPage() {
               <StaggerItem>
                 <Card className="p-4">
                   <div className="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    <Crosshair className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+                    <Crosshair className="h-3.5 w-3.5 text-[#FFA586]" aria-hidden="true" />
                     <span>Top Bowler</span>
                   </div>
                   <p className="font-display mt-2 truncate text-lg font-bold leading-tight text-white">
@@ -118,7 +118,7 @@ export default function DashboardPage() {
               <StaggerItem>
                 <Card className="p-4">
                   <div className="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    <Award className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                    <Award className="h-3.5 w-3.5 text-[#FFA586]" aria-hidden="true" />
                     <span>Top Scorer</span>
                   </div>
                   <p className="font-display mt-2 truncate text-lg font-bold leading-tight text-white">

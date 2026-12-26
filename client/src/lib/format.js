@@ -1,28 +1,28 @@
 export function getBallBadgeTone(ball) {
-  if (!ball) return 'bg-slate-800 text-slate-300 border-slate-700';
+  if (!ball) return 'bg-[#161E2F] text-slate-300 border-[#384358]';
   const badge = String(ball.badge ?? ball.runs ?? '0');
   if (ball.wicket || badge === 'W') {
-    return 'bg-red-600 text-white border-red-500';
+    return 'bg-[#B51A2B] text-white border-[#c82336]';
   }
   if (ball.runs === 6 && !ball.extraType) {
-    return 'bg-emerald-600 text-white border-emerald-500';
+    return 'bg-[#FFA586] text-[#161E2F] border-[#ffb89e]';
   }
   if (ball.runs === 6) {
-    return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45';
+    return 'bg-[#FFA586]/20 text-[#FFA586] border-[#FFA586]/45';
   }
   if (ball.runs === 4 && !ball.extraType) {
-    return 'bg-sky-600 text-white border-sky-500';
+    return 'bg-[#384358] text-[#FFA586] border-[#FFA586]/50';
   }
   if (ball.extraType === 'wide' || ball.extraType === 'no-ball') {
-    return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+    return 'bg-[#541A2E] text-[#FFA586] border-[#FFA586]/35';
   }
   if (ball.extraType === 'bye' || ball.extraType === 'leg-bye') {
-    return 'bg-slate-700 text-sky-200 border-slate-600';
+    return 'bg-[#1B2438] text-slate-200 border-[#384358]';
   }
   if ((ball.runs || 0) === 0) {
-    return 'bg-slate-800/90 text-slate-400 border-slate-700/80';
+    return 'bg-[#161E2F] text-slate-400 border-[#384358]/70';
   }
-  return 'bg-slate-700/90 text-white border-slate-600';
+  return 'bg-[#384358]/80 text-white border-[#4a5771]';
 }
 
 export function getAdminBallBadge(ball) {

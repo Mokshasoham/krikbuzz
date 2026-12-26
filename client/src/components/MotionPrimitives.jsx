@@ -90,7 +90,7 @@ export function TypingDots({ className = '' }) {
       {[0, 1, 2].map((i) => (
         <motion.span
           key={i}
-          className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+          className="h-1.5 w-1.5 rounded-full bg-[#FFA586]"
           animate={{ opacity: [0.3, 1, 0.3], y: [0, -2, 0] }}
           transition={{
             duration: 0.9,
@@ -113,7 +113,7 @@ export function ScoreboardSkeleton() {
     <div
       role="status"
       aria-label="Loading live scoreboard"
-      className="surface-card rounded-xl border border-slate-800 p-5 sm:p-6"
+      className="surface-card rounded-xl border border-[#384358] p-5 sm:p-6"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex gap-2">
@@ -147,7 +147,7 @@ export function FeedSkeleton({ rows = 4 }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="flex items-start gap-3 rounded-xl border border-slate-800 bg-[#131821] p-3.5"
+          className="flex items-start gap-3 rounded-xl border border-[#384358] bg-[#242F49] p-3.5"
         >
           <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
           <div className="flex-1 space-y-2">

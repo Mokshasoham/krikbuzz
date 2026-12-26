@@ -126,12 +126,12 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
       <section
         aria-label="Live match scoreboard"
         aria-live="polite"
-        className={`surface-card relative overflow-hidden rounded-xl border border-slate-800 transition-colors duration-300 ${flashClass}`}
+        className={`surface-card relative overflow-hidden rounded-xl border border-[#384358] transition-colors duration-300 ${flashClass}`}
       >
         {/* Clean subtle top stripe */}
         <div
           aria-hidden="true"
-          className="h-[3px] w-full bg-gradient-to-r from-emerald-600 via-sky-600 to-slate-800"
+          className="h-[3px] w-full bg-gradient-to-r from-[#B51A2B] via-[#FFA586] to-[#384358]"
         />
 
         <div className="p-4 sm:p-6">
@@ -141,24 +141,24 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.1em] uppercase ${
                   isPaused
-                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-400'
-                    : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                    ? 'border-[#FFA586]/35 bg-[#541A2E]/60 text-[#FFA586]'
+                    : 'border-[#FFA586]/40 bg-[#FFA586]/12 text-[#FFA586]'
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    isPaused ? 'bg-amber-400' : 'bg-emerald-500 live-dot'
+                    isPaused ? 'bg-[#FFA586]' : 'bg-[#B51A2B] live-dot'
                   }`}
                 />
                 {match.status === 'completed' ? 'FINAL' : isPaused ? 'PAUSED' : 'LIVE'}
               </span>
-              <span className="rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-300 uppercase">
+              <span className="rounded-full border border-[#384358] bg-[#384358]/55 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-300 uppercase">
                 {match.format || 'T20'} • INN {sb.innings}
               </span>
-              <span className="rounded-full border border-slate-700 bg-slate-800/50 px-2.5 py-0.5 font-mono text-[10px] text-slate-400 tabular-nums">
+              <span className="rounded-full border border-[#384358] bg-[#384358]/55 px-2.5 py-0.5 font-mono text-[10px] text-slate-400 tabular-nums">
                 Match #{match.cycle || 1}
               </span>
-              <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-400 uppercase">
+              <span className="rounded-full border border-[#FFA586]/35 bg-[#541A2E]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#FFA586] uppercase">
                 Simulated Match
               </span>
             </div>
@@ -209,14 +209,14 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                   <span className="text-slate-600">•</span>
                   <span>
                     Target{' '}
-                    <strong className="font-mono text-amber-400 tabular-nums">{sb.target}</strong>
+                    <strong className="font-mono text-[#FFA586] tabular-nums">{sb.target}</strong>
                   </span>
                   {match.status !== 'completed' && sb.remainingRuns !== null && (
                     <>
                       <span className="hidden text-slate-600 sm:inline">•</span>
                       <span className="text-slate-200">
                         Need{' '}
-                        <strong className="font-mono text-emerald-400 tabular-nums">
+                        <strong className="font-mono text-[#FFA586] tabular-nums">
                           {sb.remainingRuns}
                         </strong>{' '}
                         off{' '}
@@ -231,8 +231,8 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
               )}
 
               {match.result && match.status === 'completed' && (
-                <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300">
-                  <Trophy className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-[#FFA586]/35 bg-[#541A2E]/60 px-3 py-1.5 text-xs font-semibold text-[#FFA586]">
+                  <Trophy className="h-3.5 w-3.5 text-[#FFA586]" aria-hidden="true" />
                   {match.result}
                 </div>
               )}
@@ -240,30 +240,30 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
 
             {/* Clean KPI Tiles */}
             <div className="grid shrink-0 grid-cols-3 gap-2 sm:gap-2.5 lg:min-w-[248px]">
-              <div className="rounded-lg border border-slate-800 bg-[#0f131b] px-3 py-2.5">
+              <div className="rounded-lg border border-[#384358] bg-[#1B2438] px-3 py-2.5">
                 <p className="font-mono text-[9px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                   CRR
                 </p>
-                <p className="font-score mt-0.5 text-2xl font-bold leading-none text-emerald-400 tabular-nums">
+                <p className="font-score mt-0.5 text-2xl font-bold leading-none text-[#FFA586] tabular-nums">
                   {Number(sb.runRate || 0).toFixed(2)}
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-800 bg-[#0f131b] px-3 py-2.5">
+              <div className="rounded-lg border border-[#384358] bg-[#1B2438] px-3 py-2.5">
                 <p className="font-mono text-[9px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                   {sb.innings === 2 ? 'RRR' : 'Extras'}
                 </p>
-                <p className="font-score mt-0.5 text-2xl font-bold leading-none text-sky-400 tabular-nums">
+                <p className="font-score mt-0.5 text-2xl font-bold leading-none text-[#FFA586] tabular-nums">
                   {sb.innings === 2 ? Number(sb.requiredRunRate || 0).toFixed(2) : sb.extras || 0}
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-800 bg-[#0f131b] px-3 py-2.5">
+              <div className="rounded-lg border border-[#384358] bg-[#1B2438] px-3 py-2.5">
                 <p className="font-mono text-[9px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                   4s / 6s
                 </p>
                 <p className="font-score mt-0.5 text-2xl font-bold leading-none text-white tabular-nums">
-                  <span className="text-sky-400">{sb.boundaries?.fours ?? 0}</span>
+                  <span className="text-[#FFA586]">{sb.boundaries?.fours ?? 0}</span>
                   <span className="mx-1 text-slate-600">/</span>
-                  <span className="text-emerald-400">{sb.boundaries?.sixes ?? 0}</span>
+                  <span className="text-[#FFA586]">{sb.boundaries?.sixes ?? 0}</span>
                 </p>
               </div>
             </div>
@@ -277,9 +277,9 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                 {sb.overs} / {oversLimit}.0 OV ({Math.round(completedOversPct)}%)
               </span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#384358]">
               <motion.div
-                className="h-full rounded-full bg-emerald-500"
+                className="h-full rounded-full bg-[#FFA586]"
                 initial={false}
                 animate={{ width: `${completedOversPct}%` }}
                 transition={{ duration: 0.45, ease: BROADCAST_EASE }}
@@ -303,10 +303,10 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                 aria-live="polite"
                 className={`mt-3 overflow-hidden rounded-lg border px-3.5 py-2.5 ${
                   isInningsBreak
-                    ? 'border-sky-500/30 bg-sky-500/10'
+                    ? 'border-[#384358] bg-[#384358]/60'
                     : isMatchCooldown
-                    ? 'border-amber-500/30 bg-amber-500/10'
-                    : 'border-emerald-500/30 bg-emerald-500/10'
+                    ? 'border-[#FFA586]/35 bg-[#541A2E]/60'
+                    : 'border-[#FFA586]/40 bg-[#FFA586]/12'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -314,10 +314,10 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                     <Clock
                       className={`h-3.5 w-3.5 shrink-0 ${
                         isInningsBreak
-                          ? 'text-sky-400'
+                          ? 'text-[#FFA586]'
                           : isMatchCooldown
-                          ? 'text-amber-400'
-                          : 'text-emerald-400'
+                          ? 'text-[#FFA586]'
+                          : 'text-[#FFA586]'
                       }`}
                       aria-hidden="true"
                     />
@@ -330,7 +330,7 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                     </span>
                     {isInningsBreak && sb.target && (
                       <span className="hidden text-[11px] text-slate-300 sm:inline">
-                        • Target <strong className="font-mono text-amber-400">{sb.target}</strong>
+                        • Target <strong className="font-mono text-[#FFA586]">{sb.target}</strong>
                       </span>
                     )}
                     {isOverBreak && (
@@ -342,10 +342,10 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                   <span
                     className={`font-mono text-[11px] font-bold tabular-nums ${
                       isInningsBreak
-                        ? 'text-sky-300'
+                        ? 'text-[#FFA586]'
                         : isMatchCooldown
-                        ? 'text-amber-300'
-                        : 'text-emerald-300'
+                        ? 'text-[#FFA586]'
+                        : 'text-[#FFA586]'
                     }`}
                   >
                     {isInningsBreak
@@ -355,14 +355,14 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                       : `Next over in ${remainingSec}s`}
                   </span>
                 </div>
-                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[#384358]">
                   <motion.div
                     className={`h-full rounded-full ${
                       isInningsBreak
-                        ? 'bg-sky-500'
+                        ? 'bg-[#FFA586]'
                         : isMatchCooldown
-                        ? 'bg-amber-500'
-                        : 'bg-emerald-500'
+                        ? 'bg-[#FFA586]'
+                        : 'bg-[#FFA586]'
                     }`}
                     initial={false}
                     animate={{ width: `${breakProgressPct}%` }}
@@ -375,11 +375,11 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
 
           {/* Batter & Bowler Strip */}
           {(crease.striker || crease.bowler) && (
-            <div className="mt-4 grid gap-2 border-t border-slate-800 pt-4 sm:grid-cols-3">
+            <div className="mt-4 grid gap-2 border-t border-[#384358] pt-4 sm:grid-cols-3">
               {crease.striker && (
-                <div className="flex items-center justify-between rounded-lg border border-emerald-500/25 bg-[#0f131b] px-3 py-2">
+                <div className="flex items-center justify-between rounded-lg border border-[#FFA586]/40 bg-[#1B2438] px-3 py-2">
                   <div className="min-w-0">
-                    <p className="font-mono text-[9px] font-bold tracking-[0.12em] text-emerald-400 uppercase">
+                    <p className="font-mono text-[9px] font-bold tracking-[0.12em] text-[#FFA586] uppercase">
                       On Strike*
                     </p>
                     <p className="truncate text-xs font-semibold text-white">
@@ -399,7 +399,7 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
               )}
 
               {crease.nonStriker && (
-                <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0f131b] px-3 py-2">
+                <div className="flex items-center justify-between rounded-lg border border-[#384358] bg-[#1B2438] px-3 py-2">
                   <div className="min-w-0">
                     <p className="font-mono text-[9px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                       Non-Striker
@@ -421,9 +421,9 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
               )}
 
               {crease.bowler && (
-                <div className="flex items-center justify-between rounded-lg border border-sky-500/25 bg-[#0f131b] px-3 py-2">
+                <div className="flex items-center justify-between rounded-lg border border-[#384358] bg-[#1B2438] px-3 py-2">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1 font-mono text-[9px] font-bold tracking-[0.12em] text-sky-400 uppercase">
+                    <p className="flex items-center gap-1 font-mono text-[9px] font-bold tracking-[0.12em] text-[#FFA586] uppercase">
                       <Crosshair className="h-2.5 w-2.5" aria-hidden="true" />
                       <span>Bowler</span>
                     </p>
@@ -446,19 +446,19 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
           )}
 
           {/* Last 6 Deliveries */}
-          <div className="mt-4 flex flex-col gap-3 border-t border-slate-800 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-4 flex flex-col gap-3 border-t border-[#384358] pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <Flame className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+              <Flame className="h-3.5 w-3.5 text-[#FFA586]" aria-hidden="true" />
               <span className="font-mono text-[10px] font-bold tracking-[0.12em] text-slate-400 uppercase">
                 Last 6 Balls
               </span>
               {crease.activeOver && (
-                <span className="rounded border border-slate-700 bg-slate-800/70 px-1.5 py-0.5 font-mono text-[9px] text-slate-300 tabular-nums">
+                <span className="rounded border border-[#384358] bg-[#384358]/55 px-1.5 py-0.5 font-mono text-[9px] text-slate-300 tabular-nums">
                   OV {crease.activeOver} ({Math.min(legalCountInCurrentOver, 6)}/6)
                 </span>
               )}
               {!showBreakBanner && !isPaused && remainingSec > 0 && (
-                <span className="hidden rounded border border-slate-800 bg-[#0f131b] px-1.5 py-0.5 font-mono text-[9px] text-slate-400 tabular-nums sm:inline">
+                <span className="hidden rounded border border-[#384358] bg-[#1B2438] px-1.5 py-0.5 font-mono text-[9px] text-slate-400 tabular-nums sm:inline">
                   NEXT ~{remainingSec}s
                 </span>
               )}
@@ -482,7 +482,7 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                         title={`Delivery ${item.badge ?? item.runs ?? 0}`}
                         className={`flex h-8 min-w-[2.1rem] items-center justify-center rounded-full border px-2 font-mono text-[11px] font-bold tabular-nums sm:h-9 sm:min-w-[2.3rem] sm:text-xs ${getBallBadgeTone(
                           item
-                        )} ${isLatest ? 'ring-2 ring-slate-300/60 ring-offset-1 ring-offset-[#131821]' : ''}`}
+                        )} ${isLatest ? 'ring-2 ring-slate-300/60 ring-offset-1 ring-offset-[#242F49]' : ''}`}
                       >
                         {item.badge ?? item.runs ?? 0}
                       </motion.span>
@@ -493,11 +493,11 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
 
               {remainingLegalSlots > 0 && remainingLegalSlots < 6 && (
                 <div
-                  className="ml-1 hidden items-center gap-1 border-l border-slate-800 pl-2 sm:flex"
+                  className="ml-1 hidden items-center gap-1 border-l border-[#384358] pl-2 sm:flex"
                   aria-hidden="true"
                 >
                   {Array.from({ length: remainingLegalSlots }).map((_, i) => (
-                    <span key={i} className="h-2 w-2 rounded-full border border-dashed border-slate-600" />
+                    <span key={i} className="h-2 w-2 rounded-full border border-dashed border-[#4a5771]" />
                   ))}
                 </div>
               )}

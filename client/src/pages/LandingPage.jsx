@@ -65,12 +65,12 @@ export default function LandingPage() {
   const topBowler = match?.topBowler;
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#0c0f14] text-slate-100">
+    <div className="min-h-screen overflow-x-clip bg-[#161E2F] text-slate-100">
       {/* Floating Rounded Minimal Navbar */}
       <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
-        <header className="mx-auto flex h-13 max-w-5xl items-center justify-between gap-3 rounded-full border border-slate-800/90 bg-[#11161f]/95 px-3 shadow-lg shadow-black/25 backdrop-blur-md sm:px-4">
+        <header className="mx-auto flex h-13 max-w-5xl items-center justify-between gap-3 rounded-full border border-[#384358]/85 bg-[#242F49]/95 px-3 shadow-lg shadow-black/25 backdrop-blur-md sm:px-4">
           <Link to="/" className="group flex shrink-0 items-center gap-2 pl-1">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white transition-colors group-hover:bg-emerald-500">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#B51A2B] text-white transition-colors group-hover:bg-[#991524]">
               <Zap className="h-4 w-4 fill-white" aria-hidden="true" />
             </div>
             <span className="font-display text-[15px] font-bold tracking-tight text-white">
@@ -89,7 +89,7 @@ export default function LandingPage() {
               <Link
                 key={item.to}
                 to={item.to}
-                className="rounded-full px-3 py-1.5 transition hover:bg-slate-800/80 hover:text-white"
+                className="rounded-full px-3 py-1.5 transition hover:bg-[#384358]/55 hover:text-white"
               >
                 {item.label}
               </Link>
@@ -101,14 +101,14 @@ export default function LandingPage() {
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
-                className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                className="rounded-full bg-[#B51A2B] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#991524]"
               >
                 Dashboard
               </Link>
             ) : (
               <Link
                 to="/login"
-                className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                className="rounded-full bg-[#B51A2B] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#991524]"
               >
                 Sign in
               </Link>
@@ -127,8 +127,8 @@ export default function LandingPage() {
               transition={{ duration: 0.38, ease: BROADCAST_EASE }}
               className="space-y-5 lg:col-span-5"
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-emerald-400 uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 live-dot" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#FFA586]/40 bg-[#FFA586]/12 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[#FFA586] uppercase">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#B51A2B] live-dot" />
                 {match?.status === 'completed' ? 'Match Completed' : 'Featured Live Match'}
               </div>
 
@@ -151,7 +151,7 @@ export default function LandingPage() {
 
               <h1 className="font-score text-5xl leading-[0.94] font-extrabold tracking-tight text-white uppercase sm:text-6xl">
                 {match?.teams?.teamA?.name || 'India'}{' '}
-                <span className="text-emerald-400">vs</span>{' '}
+                <span className="text-[#FFA586]">vs</span>{' '}
                 {match?.teams?.teamB?.name || 'Australia'}
               </h1>
 
@@ -164,7 +164,7 @@ export default function LandingPage() {
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
                   to="/live"
-                  className="group inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-emerald-500"
+                  className="group inline-flex items-center gap-2 rounded-lg bg-[#B51A2B] px-5 py-3 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#991524]"
                 >
                   <Radio className="h-4 w-4" aria-hidden="true" />
                   Open Match Centre
@@ -175,9 +175,9 @@ export default function LandingPage() {
                 </Link>
                 <Link
                   to={isAuthenticated ? '/predictions' : '/signup'}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-5 py-3 text-xs font-semibold tracking-wider text-slate-100 uppercase transition hover:bg-slate-800"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#384358] bg-[#384358]/55 px-5 py-3 text-xs font-semibold tracking-wider text-slate-100 uppercase transition hover:bg-[#384358]"
                 >
-                  <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                  <Trophy className="h-4 w-4 text-[#FFA586]" aria-hidden="true" />
                   {isAuthenticated ? 'Predict Next Over' : 'Join Fan League'}
                 </Link>
               </div>
@@ -211,14 +211,14 @@ export default function LandingPage() {
           <section aria-label="Recent deliveries" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Flame className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                <Flame className="h-4 w-4 text-[#FFA586]" aria-hidden="true" />
                 <h2 className="font-display text-lg font-bold tracking-tight text-white">
                   Recent Deliveries
                 </h2>
               </div>
               <Link
                 to="/live"
-                className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-400 transition hover:underline"
+                className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#FFA586] transition hover:underline"
               >
                 Full scorecard & chart
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -238,8 +238,8 @@ export default function LandingPage() {
                 {recentBalls.slice(0, 4).map((ball, idx) => (
                   <Card
                     key={ball.seq}
-                    className={`p-3.5 transition hover:border-slate-700 ${
-                      idx === 0 ? 'border-emerald-500/35' : ''
+                    className={`p-3.5 transition hover:border-[#384358] ${
+                      idx === 0 ? 'border-[#FFA586]/40' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -272,7 +272,7 @@ export default function LandingPage() {
         <section aria-label="Match schedule and results" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-sky-400 uppercase">
+              <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#FFA586] uppercase">
                 Fixtures & Results
               </p>
               <h2 className="font-display mt-0.5 text-xl font-bold tracking-tight text-white">
@@ -280,13 +280,13 @@ export default function LandingPage() {
               </h2>
             </div>
 
-            <div className="flex rounded-lg border border-slate-800 bg-[#0f131b] p-0.5 font-mono text-[11px]">
+            <div className="flex rounded-lg border border-[#384358] bg-[#1B2438] p-0.5 font-mono text-[11px]">
               <button
                 type="button"
                 onClick={() => setFixtureTab('completed')}
                 className={`rounded-md px-3 py-1.5 font-semibold transition ${
                   fixtureTab === 'completed'
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-[#B51A2B] text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -297,7 +297,7 @@ export default function LandingPage() {
                 onClick={() => setFixtureTab('upcoming')}
                 className={`rounded-md px-3 py-1.5 font-semibold transition ${
                   fixtureTab === 'upcoming'
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-[#B51A2B] text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -310,10 +310,10 @@ export default function LandingPage() {
             <div className="grid gap-3 md:grid-cols-2">
               {completedMatches.map((m) => (
                 <Link key={m.matchId} to={`/match/${m.matchId}`} className="block">
-                  <Card className="h-full p-4 transition hover:border-slate-700">
+                  <Card className="h-full p-4 transition hover:border-[#384358]">
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 font-mono font-bold text-slate-300 uppercase">
-                        <CheckCircle2 className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#384358] bg-[#384358]/55 px-2 py-0.5 font-mono font-bold text-slate-300 uppercase">
+                        <CheckCircle2 className="h-3 w-3 text-[#FFA586]" aria-hidden="true" />
                         Final • {m.format || 'T20'}
                       </span>
                       <span className="text-slate-400">{m.venue}</span>
@@ -346,7 +346,7 @@ export default function LandingPage() {
                       </div>
                     )}
                     {m.result && (
-                      <p className="mt-2.5 text-xs font-semibold text-emerald-400">{m.result}</p>
+                      <p className="mt-2.5 text-xs font-semibold text-[#FFA586]">{m.result}</p>
                     )}
                   </Card>
                 </Link>
@@ -354,9 +354,9 @@ export default function LandingPage() {
 
               {match?.innings === 2 && inn1 && match.status !== 'completed' && (
                 <Link to="/live" className="block">
-                  <Card className="h-full border-sky-500/25 p-4 transition hover:border-sky-500/50">
+                  <Card className="h-full border-[#384358] p-4 transition hover:border-[#384358]">
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono font-bold text-sky-400 uppercase">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#384358] bg-[#384358]/60 px-2 py-0.5 font-mono font-bold text-[#FFA586] uppercase">
                         <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                         1st Innings Complete
                       </span>
@@ -399,7 +399,7 @@ export default function LandingPage() {
                 upcomingMatches.map((m) => (
                   <Card key={m.matchId} className="p-4">
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono font-bold text-amber-400 uppercase">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#FFA586]/35 bg-[#541A2E]/60 px-2 py-0.5 font-mono font-bold text-[#FFA586] uppercase">
                         <CalendarClock className="h-3 w-3" aria-hidden="true" />
                         Upcoming • {m.format || 'T20'}
                       </span>
@@ -417,7 +417,7 @@ export default function LandingPage() {
                     action={
                       <Link
                         to="/live"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-emerald-500"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#B51A2B] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#991524]"
                       >
                         Watch Current Match
                       </Link>
@@ -439,19 +439,19 @@ export default function LandingPage() {
             <Card className="p-4 sm:p-5">
               <SectionTitle
                 icon={Users}
-                tone="emerald"
+                tone="peach"
                 title="Featured Performers"
                 subtitle="Top batter & bowler from live match figures"
               />
 
               <StaggerGroup className="mt-4 space-y-3">
                 <StaggerItem>
-                  <div className="rounded-xl border border-emerald-500/25 bg-[#0f131b] p-4">
+                  <div className="rounded-xl border border-[#FFA586]/40 bg-[#1B2438] p-4">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold tracking-[0.12em] text-emerald-400 uppercase">
+                      <span className="font-mono text-[10px] font-bold tracking-[0.12em] text-[#FFA586] uppercase">
                         Top Batter
                       </span>
-                      <Trophy className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                      <Trophy className="h-3.5 w-3.5 text-[#FFA586]" aria-hidden="true" />
                     </div>
                     {topScorer ? (
                       <div className="mt-2.5 flex items-center justify-between gap-3">
@@ -473,7 +473,7 @@ export default function LandingPage() {
                               ({topScorer.balls})
                             </span>
                           </p>
-                          <p className="mt-0.5 text-[10px] text-emerald-400">
+                          <p className="mt-0.5 text-[10px] text-[#FFA586]">
                             SR {topScorer.strikeRate}
                           </p>
                         </div>
@@ -485,12 +485,12 @@ export default function LandingPage() {
                 </StaggerItem>
 
                 <StaggerItem>
-                  <div className="rounded-xl border border-sky-500/25 bg-[#0f131b] p-4">
+                  <div className="rounded-xl border border-[#384358] bg-[#1B2438] p-4">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold tracking-[0.12em] text-sky-400 uppercase">
+                      <span className="font-mono text-[10px] font-bold tracking-[0.12em] text-[#FFA586] uppercase">
                         Top Bowler
                       </span>
-                      <Crosshair className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+                      <Crosshair className="h-3.5 w-3.5 text-[#FFA586]" aria-hidden="true" />
                     </div>
                     {topBowler ? (
                       <div className="mt-2.5 flex items-center justify-between gap-3">
@@ -508,10 +508,10 @@ export default function LandingPage() {
                         <div className="shrink-0 text-right font-mono tabular-nums">
                           <p className="font-score text-3xl font-extrabold leading-none text-white">
                             {topBowler.wickets}
-                            <span className="text-sky-400">-</span>
+                            <span className="text-[#FFA586]">-</span>
                             {topBowler.runsConceded}
                           </p>
-                          <p className="mt-0.5 text-[10px] text-sky-400">
+                          <p className="mt-0.5 text-[10px] text-[#FFA586]">
                             Econ {topBowler.economy}
                           </p>
                         </div>
@@ -527,7 +527,7 @@ export default function LandingPage() {
             <Card className="p-4 sm:p-5">
               <SectionTitle
                 icon={Shield}
-                tone="sky"
+                tone="steel"
                 title="Team Statistics"
                 subtitle="Innings comparison & boundary count"
               />
@@ -541,7 +541,7 @@ export default function LandingPage() {
                   return (
                     <div
                       key={idx}
-                      className="rounded-lg border border-slate-800 bg-[#0f131b] p-3"
+                      className="rounded-lg border border-[#384358] bg-[#1B2438] p-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -560,7 +560,7 @@ export default function LandingPage() {
                       {hasStarted && (
                         <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-slate-400 tabular-nums">
                           <span>{inn.overs} ov</span>
-                          <span className="text-emerald-400">
+                          <span className="text-[#FFA586]">
                             RR {Number(inn.runRate || 0).toFixed(2)}
                           </span>
                           <span>Extras {inn.extras ?? 0}</span>
@@ -571,19 +571,19 @@ export default function LandingPage() {
                 })}
 
                 <div className="grid grid-cols-2 gap-2 pt-1">
-                  <div className="rounded-lg border border-slate-800 bg-[#0f131b] px-3 py-2.5 text-center">
+                  <div className="rounded-lg border border-[#384358] bg-[#1B2438] px-3 py-2.5 text-center">
                     <p className="font-mono text-[9px] font-semibold tracking-wider text-slate-400 uppercase">
                       Match Fours
                     </p>
-                    <p className="font-score mt-0.5 text-2xl font-bold text-sky-400 tabular-nums">
+                    <p className="font-score mt-0.5 text-2xl font-bold text-[#FFA586] tabular-nums">
                       {match?.scoreboard?.boundaries?.fours ?? 0}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-slate-800 bg-[#0f131b] px-3 py-2.5 text-center">
+                  <div className="rounded-lg border border-[#384358] bg-[#1B2438] px-3 py-2.5 text-center">
                     <p className="font-mono text-[9px] font-semibold tracking-wider text-slate-400 uppercase">
                       Match Sixes
                     </p>
-                    <p className="font-score mt-0.5 text-2xl font-bold text-emerald-400 tabular-nums">
+                    <p className="font-score mt-0.5 text-2xl font-bold text-[#FFA586] tabular-nums">
                       {match?.scoreboard?.boundaries?.sixes ?? 0}
                     </p>
                   </div>
@@ -597,7 +597,7 @@ export default function LandingPage() {
         <section aria-label="Predictions and leaderboard" className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-amber-400 uppercase">
+              <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#FFA586] uppercase">
                 Fan Competition
               </p>
               <h2 className="font-display mt-0.5 text-xl font-bold tracking-tight text-white">
@@ -606,9 +606,9 @@ export default function LandingPage() {
             </div>
             <Link
               to="/ask"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#384358] bg-[#384358]/55 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-[#384358]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 text-[#FFA586]" aria-hidden="true" />
               Ask Match Stats
             </Link>
           </div>
@@ -625,14 +625,14 @@ export default function LandingPage() {
       </main>
 
       {/* Clean Footer */}
-      <footer className="border-t border-slate-800 bg-[#0f131b] py-8">
+      <footer className="border-t border-[#384358] bg-[#1B2438] py-8">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-600 text-white">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#B51A2B] text-white">
               <Zap className="h-4 w-4 fill-white" aria-hidden="true" />
             </div>
             <span className="font-display text-sm font-bold text-white">
-              Krikbuzz <span className="text-emerald-400">Live</span>
+              Krikbuzz <span className="text-[#FFA586]">Live</span>
             </span>
             <span className="hidden text-xs text-slate-500 sm:inline">
               • Live cricket scores & fan centre

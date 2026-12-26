@@ -4,32 +4,32 @@ import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 const STATUS_STYLES = {
   live: {
     label: 'LIVE',
-    dot: 'bg-emerald-500 live-dot',
-    pill: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
+    dot: 'bg-[#B51A2B] live-dot',
+    pill: 'border-[#FFA586]/40 bg-[#FFA586]/12 text-[#FFA586]',
     Icon: Wifi,
   },
   syncing: {
     label: 'SYNCING',
-    dot: 'bg-sky-400 animate-pulse',
-    pill: 'border-sky-500/30 bg-sky-500/10 text-sky-400',
+    dot: 'bg-[#FFA586] animate-pulse',
+    pill: 'border-[#384358] bg-[#384358]/60 text-[#FFA586]',
     Icon: RefreshCw,
   },
   connecting: {
     label: 'CONNECTING',
-    dot: 'bg-amber-400 animate-pulse',
-    pill: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+    dot: 'bg-[#FFA586] animate-pulse',
+    pill: 'border-[#FFA586]/35 bg-[#541A2E]/60 text-[#FFA586]',
     Icon: RefreshCw,
   },
   reconnecting: {
     label: 'RECONNECTING',
-    dot: 'bg-amber-400 animate-pulse',
-    pill: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+    dot: 'bg-[#FFA586] animate-pulse',
+    pill: 'border-[#FFA586]/35 bg-[#541A2E]/60 text-[#FFA586]',
     Icon: RefreshCw,
   },
   offline: {
     label: 'OFFLINE',
-    dot: 'bg-red-500',
-    pill: 'border-red-500/30 bg-red-500/10 text-red-400',
+    dot: 'bg-[#B51A2B]',
+    pill: 'border-[#B51A2B]/65 bg-[#541A2E]/75 text-[#FFA586]',
     Icon: WifiOff,
   },
 };
@@ -64,7 +64,7 @@ export function ConnectionBadge({ showSeq = false, compact = false }) {
       />
       <span>{compact && connectionStatus === 'live' ? 'LIVE' : cfg.label}</span>
       {showSeq && (
-        <span className="hidden border-l border-slate-700 pl-1.5 font-mono text-[10px] opacity-85 sm:inline tabular-nums">
+        <span className="hidden border-l border-[#384358] pl-1.5 font-mono text-[10px] opacity-85 sm:inline tabular-nums">
           #{lastSeq}
         </span>
       )}

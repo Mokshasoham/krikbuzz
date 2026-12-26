@@ -14,7 +14,7 @@ export default function AskMatchPage() {
     <Layout>
       <div className="space-y-5">
         <div>
-          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-emerald-400 uppercase">
+          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#FFA586] uppercase">
             Match Assistant
           </p>
           <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -43,32 +43,32 @@ export default function AskMatchPage() {
 
               <div className="min-w-0 space-y-4 lg:col-span-4">
                 <Card className="p-4 sm:p-5">
-                  <SectionTitle icon={Database} tone="sky" title="Live Match Snapshot" />
+                  <SectionTitle icon={Database} tone="steel" title="Live Match Snapshot" />
                   <dl className="mt-4 space-y-2.5 text-xs">
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <div className="flex items-center justify-between border-b border-[#384358] pb-2.5">
                       <dt className="text-slate-400">Current Score</dt>
-                      <dd className="font-mono font-bold text-emerald-400 tabular-nums">
+                      <dd className="font-mono font-bold text-[#FFA586] tabular-nums">
                         {match?.scoreboard?.battingShortName} {match?.scoreboard?.runs ?? 0}/
                         {match?.scoreboard?.wickets ?? 0} ({match?.scoreboard?.overs ?? '0.0'})
                       </dd>
                     </div>
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <div className="flex items-center justify-between border-b border-[#384358] pb-2.5">
                       <dt className="text-slate-400">Deliveries Bowled</dt>
                       <dd className="font-mono font-bold text-white tabular-nums">
                         {match?.scoreboard?.totalDeliveries ?? 0}
                       </dd>
                     </div>
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <div className="flex items-center justify-between border-b border-[#384358] pb-2.5">
                       <dt className="text-slate-400">Top Scorer</dt>
-                      <dd className="font-semibold text-emerald-400">
+                      <dd className="font-semibold text-[#FFA586]">
                         {match?.topScorer
                           ? `${match.topScorer.name} (${match.topScorer.runs})`
                           : 'None yet'}
                       </dd>
                     </div>
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <div className="flex items-center justify-between border-b border-[#384358] pb-2.5">
                       <dt className="text-slate-400">Top Bowler</dt>
-                      <dd className="font-semibold text-sky-400">
+                      <dd className="font-semibold text-[#FFA586]">
                         {match?.topBowler
                           ? `${match.topBowler.name} (${match.topBowler.wickets}w)`
                           : 'None yet'}
@@ -77,11 +77,11 @@ export default function AskMatchPage() {
                     <div className="flex items-center justify-between">
                       <dt className="text-slate-400">Boundaries (4s / 6s)</dt>
                       <dd className="font-mono font-semibold text-white tabular-nums">
-                        <span className="text-sky-400">
+                        <span className="text-[#FFA586]">
                           {match?.scoreboard?.boundaries?.fours ?? 0}
                         </span>
                         <span className="mx-1 text-slate-600">/</span>
-                        <span className="text-emerald-400">
+                        <span className="text-[#FFA586]">
                           {match?.scoreboard?.boundaries?.sixes ?? 0}
                         </span>
                       </dd>

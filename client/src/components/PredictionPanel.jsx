@@ -110,41 +110,41 @@ export function PredictionPanel({ compact = false }) {
       />
 
       {!isAuthenticated ? (
-        <div className="mt-4 rounded-xl border border-slate-800 bg-[#0f131b] p-4 text-center">
+        <div className="mt-4 rounded-xl border border-[#384358] bg-[#1B2438] p-4 text-center">
           <p className="text-xs leading-relaxed text-slate-400">
             Sign in with a fan account to lock run-bucket predictions before each over begins.
           </p>
           <div className="mt-3 flex justify-center gap-2">
             <Link
               to="/login"
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
+              className="rounded-lg bg-[#B51A2B] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#991524]"
             >
               Log in to predict
             </Link>
             <Link
               to="/signup"
-              className="rounded-lg border border-slate-700 bg-slate-800/60 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+              className="rounded-lg border border-[#384358] bg-[#384358]/55 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-[#384358]"
             >
               Sign up
             </Link>
           </div>
         </div>
       ) : !isFan ? (
-        <div className="mt-4 rounded-xl border border-sky-500/25 bg-sky-500/10 p-3.5 text-xs text-sky-300">
+        <div className="mt-4 rounded-xl border border-[#384358] bg-[#384358]/60 p-3.5 text-xs text-[#FFA586]">
           Predictions are restricted to fan accounts. Signed in as <strong>admin</strong>.
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-          <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0f131b] px-3.5 py-2.5">
+          <div className="flex items-center justify-between rounded-lg border border-[#384358] bg-[#1B2438] px-3.5 py-2.5">
             <span className="font-mono text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
               Target Over
             </span>
             {nextTarget ? (
-              <span className="font-mono text-xs font-bold text-emerald-400 tabular-nums">
+              <span className="font-mono text-xs font-bold text-[#FFA586] tabular-nums">
                 INN {nextTarget.innings} • OVER {nextTarget.over}
               </span>
             ) : (
-              <span className="font-mono text-xs font-bold text-amber-400 uppercase">Closed</span>
+              <span className="font-mono text-xs font-bold text-[#FFA586] uppercase">Closed</span>
             )}
           </div>
 
@@ -164,20 +164,20 @@ export function PredictionPanel({ compact = false }) {
                     onClick={() => setSelectedBucket(bucket)}
                     className={`relative overflow-hidden rounded-lg border px-2 py-2.5 text-center transition disabled:opacity-45 ${
                       active
-                        ? 'border-emerald-500 text-white'
-                        : 'border-slate-800 bg-[#0f131b] text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                        ? 'border-[#FFA586] text-white'
+                        : 'border-[#384358] bg-[#1B2438] text-slate-400 hover:border-[#4a5771] hover:text-slate-200'
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId={`bucket-active-${compact ? 'c' : 'f'}`}
                         transition={SPRING_SNAPPY}
-                        className="absolute inset-0 bg-emerald-500/15"
+                        className="absolute inset-0 bg-[#FFA586]/12"
                       />
                     )}
                     <span
                       className={`relative z-10 block font-score text-xl font-bold leading-none tabular-nums ${
-                        active ? 'text-emerald-400' : 'text-white'
+                        active ? 'text-[#FFA586]' : 'text-white'
                       }`}
                     >
                       {bucket}
@@ -201,8 +201,8 @@ export function PredictionPanel({ compact = false }) {
                 role="status"
                 className={`rounded-lg border px-3 py-2 text-xs font-medium ${
                   feedback.type === 'success'
-                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
-                    : 'border-red-500/35 bg-red-500/10 text-red-200'
+                    ? 'border-[#FFA586]/40 bg-[#FFA586]/12 text-[#FFA586]'
+                    : 'border-[#B51A2B]/65 bg-[#541A2E]/75 text-rose-100'
                 }`}
               >
                 {feedback.text}
@@ -214,7 +214,7 @@ export function PredictionPanel({ compact = false }) {
             type="submit"
             whileTap={{ scale: 0.985 }}
             disabled={submitting || noOpenOver || alreadyPredicted}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-semibold tracking-wide text-white uppercase transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:border disabled:border-slate-800 disabled:bg-slate-800/60 disabled:text-slate-500"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#B51A2B] px-4 py-2.5 text-xs font-semibold tracking-wide text-white uppercase transition hover:bg-[#991524] disabled:cursor-not-allowed disabled:border disabled:border-[#384358] disabled:bg-[#384358]/55 disabled:text-slate-500"
           >
             {alreadyPredicted ? (
               <>
@@ -236,7 +236,7 @@ export function PredictionPanel({ compact = false }) {
       )}
 
       {isAuthenticated && myPredictions.length > 0 && (
-        <div className="mt-4 border-t border-slate-800 pt-3.5">
+        <div className="mt-4 border-t border-[#384358] pt-3.5">
           <p className="mb-2 font-mono text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
             Your Recent Picks
           </p>
@@ -246,32 +246,32 @@ export function PredictionPanel({ compact = false }) {
               return (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0f131b] px-2.5 py-2 text-xs"
+                  className="flex items-center justify-between rounded-lg border border-[#384358] bg-[#1B2438] px-2.5 py-2 text-xs"
                 >
                   <span className="font-mono text-[11px] text-slate-400 tabular-nums">
                     I{p.innings} • O{p.over}
                   </span>
-                  <span className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                  <span className="rounded border border-[#384358] bg-[#384358] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
                     {p.bucket}
                   </span>
                   {isVoid ? (
-                    <span className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-slate-400 uppercase">
+                    <span className="rounded border border-[#384358] bg-[#384358] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-slate-400 uppercase">
                       Void
                     </span>
                   ) : p.scored ? (
                     <span
                       className={`font-mono text-[11px] font-bold tabular-nums ${
                         p.points === 10
-                          ? 'text-emerald-400'
+                          ? 'text-[#FFA586]'
                           : p.points === 3
-                          ? 'text-amber-400'
+                          ? 'text-[#FFA586]'
                           : 'text-slate-500'
                       }`}
                     >
                       +{p.points} ({p.actualRuns}r)
                     </span>
                   ) : (
-                    <span className="font-mono text-[10px] font-semibold text-sky-400 uppercase">
+                    <span className="font-mono text-[10px] font-semibold text-[#FFA586] uppercase">
                       Pending
                     </span>
                   )}

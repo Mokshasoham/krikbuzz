@@ -30,14 +30,14 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0c0f14] px-4 py-12">
+    <div className="flex min-h-screen items-center justify-center bg-[#161E2F] px-4 py-12">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: BROADCAST_EASE }}
-        className="surface-card w-full max-w-md overflow-hidden rounded-xl border border-slate-800"
+        className="surface-card w-full max-w-md overflow-hidden rounded-xl border border-[#384358]"
       >
-        <div aria-hidden="true" className="h-[3px] w-full bg-emerald-600" />
+        <div aria-hidden="true" className="h-[3px] w-full bg-[#B51A2B]" />
 
         <div className="p-6 sm:p-8">
           <Link
@@ -49,12 +49,12 @@ export default function SignupPage() {
           </Link>
 
           <Link to="/" className="mb-6 flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600 text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#B51A2B] text-white">
               <Zap className="h-5 w-5 fill-white" aria-hidden="true" />
             </div>
             <div className="leading-none">
               <span className="font-display block text-xl font-bold tracking-tight text-white">
-                Krikbuzz <span className="text-emerald-400">Live</span>
+                Krikbuzz <span className="text-[#FFA586]">Live</span>
               </span>
               <span className="mt-0.5 block font-mono text-[9px] font-semibold tracking-[0.16em] text-slate-400 uppercase">
                 Fan Account
@@ -73,7 +73,7 @@ export default function SignupPage() {
             {error && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200"
+                className="rounded-lg border border-[#B51A2B]/65 bg-[#541A2E]/75 px-3.5 py-2.5 text-xs text-rose-100"
               >
                 {error}
               </div>
@@ -97,7 +97,7 @@ export default function SignupPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Aarav Sharma"
-                  className="w-full rounded-lg border border-slate-700 bg-[#0f131b] py-2.5 pr-3.5 pl-9 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-[#384358] bg-[#1B2438] py-2.5 pr-3.5 pl-9 text-sm text-white placeholder:text-slate-500 focus:border-[#FFA586] focus:outline-none"
                 />
               </div>
             </label>
@@ -118,7 +118,7 @@ export default function SignupPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="aarav@example.com"
-                  className="w-full rounded-lg border border-slate-700 bg-[#0f131b] py-2.5 pr-3.5 pl-9 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-[#384358] bg-[#1B2438] py-2.5 pr-3.5 pl-9 text-sm text-white placeholder:text-slate-500 focus:border-[#FFA586] focus:outline-none"
                 />
               </div>
             </label>
@@ -140,7 +140,7 @@ export default function SignupPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 6 characters"
-                  className="w-full rounded-lg border border-slate-700 bg-[#0f131b] py-2.5 pr-3.5 pl-9 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-[#384358] bg-[#1B2438] py-2.5 pr-3.5 pl-9 text-sm text-white placeholder:text-slate-500 focus:border-[#FFA586] focus:outline-none"
                 />
               </div>
             </label>
@@ -149,7 +149,7 @@ export default function SignupPage() {
               type="submit"
               whileTap={{ scale: 0.985 }}
               disabled={submitting}
-              className="w-full rounded-lg bg-emerald-600 py-2.5 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500"
+              className="w-full rounded-lg bg-[#B51A2B] py-2.5 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#991524] disabled:bg-[#384358] disabled:text-slate-500"
             >
               {submitting ? 'Creating account...' : 'Sign up as Fan'}
             </motion.button>
@@ -157,7 +157,7 @@ export default function SignupPage() {
 
           <p className="mt-6 text-center text-xs text-slate-400">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-emerald-400 hover:underline">
+            <Link to="/login" className="font-semibold text-[#FFA586] hover:underline">
               Log in
             </Link>
           </p>

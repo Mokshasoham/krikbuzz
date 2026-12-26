@@ -13,7 +13,7 @@ export default function LeaderboardPage() {
     <Layout>
       <div className="space-y-5">
         <div>
-          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-amber-400 uppercase">
+          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#FFA586] uppercase">
             Live Rankings
           </p>
           <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -35,16 +35,16 @@ export default function LeaderboardPage() {
                 {topThree.map((entry) => {
                   const style =
                     entry.rank === 1
-                      ? 'border-amber-500/35 bg-amber-500/[0.06]'
+                      ? 'border-[#FFA586]/35 bg-[#541A2E]/45'
                       : entry.rank === 2
-                      ? 'border-slate-600/60 bg-slate-800/40'
-                      : 'border-orange-500/30 bg-orange-500/[0.05]';
+                      ? 'border-[#384358] bg-[#384358]/55'
+                      : 'border-[#FFA586]/30 bg-[#541A2E]/40';
                   const numColor =
                     entry.rank === 1
-                      ? 'text-amber-400'
+                      ? 'text-[#FFA586]'
                       : entry.rank === 2
                       ? 'text-slate-200'
-                      : 'text-orange-400';
+                      : 'text-[#FFA586]';
 
                   return (
                     <Card key={entry.userId} className={`p-4 ${style}`}>
@@ -53,7 +53,7 @@ export default function LeaderboardPage() {
                           Rank #{entry.rank}
                         </span>
                         {entry.rank === 1 && (
-                          <Crown className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                          <Crown className="h-4 w-4 text-[#FFA586]" aria-hidden="true" />
                         )}
                       </div>
                       <p className="font-display mt-2 truncate text-base font-bold text-white">
@@ -83,21 +83,21 @@ export default function LeaderboardPage() {
 
               <div className="min-w-0 space-y-4 lg:col-span-4">
                 <Card className="p-4 sm:p-5">
-                  <SectionTitle icon={Trophy} tone="amber" title="Rankings Breakdown" />
+                  <SectionTitle icon={Trophy} tone="burgundy" title="Rankings Breakdown" />
                   <div className="mt-4 space-y-2.5 text-xs">
-                    <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0f131b] p-3">
+                    <div className="flex items-center justify-between rounded-lg border border-[#384358] bg-[#1B2438] p-3">
                       <span className="text-slate-400">Total Ranked Fans</span>
                       <span className="font-mono font-bold text-white tabular-nums">
                         {leaderboard.length}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0f131b] p-3">
+                    <div className="flex items-center justify-between rounded-lg border border-[#384358] bg-[#1B2438] p-3">
                       <span className="text-slate-400">Exact Bucket Match</span>
-                      <span className="font-mono font-bold text-emerald-400">+10 pts</span>
+                      <span className="font-mono font-bold text-[#FFA586]">+10 pts</span>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0f131b] p-3">
+                    <div className="flex items-center justify-between rounded-lg border border-[#384358] bg-[#1B2438] p-3">
                       <span className="text-slate-400">Adjacent Bucket</span>
-                      <span className="font-mono font-bold text-amber-400">+3 pts</span>
+                      <span className="font-mono font-bold text-[#FFA586]">+3 pts</span>
                     </div>
                     <p className="pt-1 text-[11px] leading-relaxed text-slate-400">
                       Tie-breakers rank fans by exact hits first, then adjacent hits, then name.

@@ -204,40 +204,40 @@ export function deriveUmpireSignal(ball, pacing) {
 
 const TONE_CLASSES = {
   red: {
-    pill: 'bg-red-600 text-white border-red-500',
-    card: 'border-red-500/45 bg-[#1a1316]',
-    text: 'text-red-400',
-    bar: 'bg-red-500',
+    pill: 'bg-[#B51A2B] text-white border-[#c82336]',
+    card: 'border-[#B51A2B]/60 bg-[#541A2E]/75',
+    text: 'text-white',
+    bar: 'bg-[#B51A2B]',
   },
   emerald: {
-    pill: 'bg-emerald-600 text-white border-emerald-500',
-    card: 'border-emerald-500/45 bg-[#111c17]',
-    text: 'text-emerald-400',
-    bar: 'bg-emerald-500',
+    pill: 'bg-[#FFA586] text-[#161E2F] border-[#ffb89e]',
+    card: 'border-[#FFA586]/45 bg-[#1B2438]',
+    text: 'text-[#FFA586]',
+    bar: 'bg-[#FFA586]',
   },
   sky: {
-    pill: 'bg-sky-600 text-white border-sky-500',
-    card: 'border-sky-500/45 bg-[#111923]',
-    text: 'text-sky-400',
-    bar: 'bg-sky-500',
+    pill: 'bg-[#384358] text-[#FFA586] border-[#FFA586]/50',
+    card: 'border-[#384358] bg-[#1B2438]',
+    text: 'text-[#FFA586]',
+    bar: 'bg-[#FFA586]',
   },
   amber: {
-    pill: 'bg-amber-600 text-white border-amber-500',
-    card: 'border-amber-500/40 bg-[#1c1811]',
-    text: 'text-amber-400',
-    bar: 'bg-amber-500',
+    pill: 'bg-[#541A2E] text-[#FFA586] border-[#FFA586]/35',
+    card: 'border-[#FFA586]/35 bg-[#541A2E]/45',
+    text: 'text-[#FFA586]',
+    bar: 'bg-[#FFA586]',
   },
   blue: {
-    pill: 'bg-slate-600 text-white border-slate-500',
-    card: 'border-slate-600/60 bg-[#151b24]',
-    text: 'text-sky-300',
-    bar: 'bg-sky-400',
+    pill: 'bg-[#384358] text-slate-100 border-[#4a5771]',
+    card: 'border-[#384358] bg-[#1B2438]',
+    text: 'text-slate-100',
+    bar: 'bg-[#FFA586]',
   },
   slate: {
-    pill: 'bg-slate-700 text-slate-100 border-slate-600',
-    card: 'border-slate-700/80 bg-[#141922]',
-    text: 'text-slate-300',
-    bar: 'bg-slate-400',
+    pill: 'bg-[#384358] text-slate-100 border-[#4a5771]',
+    card: 'border-[#384358] bg-[#1B2438]',
+    text: 'text-slate-100',
+    bar: 'bg-[#384358]',
   },
 };
 
@@ -366,7 +366,7 @@ export function UmpireToyFigure({ kind = 'idle', size = 64, animKey = 'idle' }) 
           y1="95"
           x2="66"
           y2="95"
-          stroke="#f59e0b"
+          stroke="#FFA586"
           strokeWidth="2.5"
           strokeDasharray="4 3"
           initial={{ opacity: 0 }}
@@ -380,7 +380,7 @@ export function UmpireToyFigure({ kind = 'idle', size = 64, animKey = 'idle' }) 
         <motion.path
           d="M6 34 Q14 24 22 34"
           fill="none"
-          stroke="#38bdf8"
+          stroke="#FFA586"
           strokeWidth="2"
           strokeLinecap="round"
           initial={{ opacity: 0, pathLength: 0 }}
@@ -402,7 +402,7 @@ export function UmpireToyFigure({ kind = 'idle', size = 64, animKey = 'idle' }) 
           cy="80"
           r="5"
           fill="none"
-          stroke={kind === 'lbw' ? '#ef4444' : '#38bdf8'}
+          stroke={kind === 'lbw' ? '#B51A2B' : '#FFA586'}
           strokeWidth="2"
           initial={{ scale: 0.5, opacity: 0.95 }}
           animate={{ scale: 2.1, opacity: 0 }}
@@ -449,7 +449,7 @@ export function UmpireToyFigure({ kind = 'idle', size = 64, animKey = 'idle' }) 
         strokeWidth="1.2"
       />
       {/* Shirt collar & dark green piping */}
-      <path d="M35 40 L40 46 L45 40 Z" fill="#16a34a" />
+      <path d="M35 40 L40 46 L45 40 Z" fill="#B51A2B" />
       <circle cx="40" cy="52" r="1.1" fill="#64748b" />
       <circle cx="40" cy="58" r="1.1" fill="#64748b" />
       <rect x="28" y="67" width="24" height="3.5" rx="1" fill="#0f172a" />
@@ -481,7 +481,7 @@ export function UmpireToyFigure({ kind = 'idle', size = 64, animKey = 'idle' }) 
         {/* Iconic wide-brimmed cream umpire sun hat */}
         <ellipse cx="40" cy="19.5" rx="16.5" ry="4" fill="#e7e5d8" stroke="#c8c5b4" strokeWidth="1" />
         <path d="M29.5 19.5 C29.5 10.5 50.5 10.5 50.5 19.5 Z" fill="#f5f3e7" stroke="#c8c5b4" strokeWidth="1" />
-        <rect x="29.8" y="16.6" width="20.4" height="2.6" rx="1" fill="#15803d" />
+        <rect x="29.8" y="16.6" width="20.4" height="2.6" rx="1" fill="#541A2E" />
       </motion.g>
     </motion.svg>
   );

@@ -3,21 +3,25 @@ import { AlertCircle, RotateCw } from 'lucide-react';
 export function Card({ children, className = '' }) {
   return (
     <div
-      className={`surface-card rounded-xl border border-slate-800/90 transition-colors duration-200 ${className}`}
+      className={`surface-card rounded-xl border border-[#384358]/85 transition-colors duration-200 ${className}`}
     >
       {children}
     </div>
   );
 }
 
-export function SectionTitle({ icon: Icon, title, subtitle, action, tone = 'emerald' }) {
+export function SectionTitle({ icon: Icon, title, subtitle, action, tone = 'peach' }) {
   const toneClasses = {
-    lime: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    emerald: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    cyan: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
-    sky: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
-    amber: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    red: 'bg-red-500/10 text-red-400 border-red-500/20',
+    lime: 'bg-[#FFA586]/15 text-[#FFA586] border-[#FFA586]/35',
+    emerald: 'bg-[#FFA586]/15 text-[#FFA586] border-[#FFA586]/35',
+    peach: 'bg-[#FFA586]/15 text-[#FFA586] border-[#FFA586]/35',
+    cyan: 'bg-[#384358]/80 text-[#FFA586] border-[#384358]',
+    sky: 'bg-[#384358]/80 text-[#FFA586] border-[#384358]',
+    steel: 'bg-[#384358]/80 text-slate-200 border-[#4a5771]',
+    amber: 'bg-[#541A2E]/75 text-[#FFA586] border-[#FFA586]/30',
+    burgundy: 'bg-[#541A2E]/75 text-[#FFA586] border-[#FFA586]/30',
+    red: 'bg-[#B51A2B]/20 text-[#FFA586] border-[#B51A2B]/50',
+    crimson: 'bg-[#B51A2B]/20 text-[#FFA586] border-[#B51A2B]/50',
   };
 
   return (
@@ -26,7 +30,7 @@ export function SectionTitle({ icon: Icon, title, subtitle, action, tone = 'emer
         {Icon && (
           <div
             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
-              toneClasses[tone] || toneClasses.emerald
+              toneClasses[tone] || toneClasses.peach
             }`}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
@@ -51,8 +55,8 @@ export function LoadingSpinner({ label = 'Loading live feed...' }) {
       role="status"
     >
       <div className="relative h-7 w-7">
-        <div className="absolute inset-0 rounded-full border-2 border-slate-700" />
-        <div className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-emerald-500" />
+        <div className="absolute inset-0 rounded-full border-2 border-[#384358]" />
+        <div className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-[#FFA586]" />
       </div>
       <p className="text-xs font-medium tracking-wide text-slate-400">{label}</p>
     </div>
@@ -61,9 +65,9 @@ export function LoadingSpinner({ label = 'Loading live feed...' }) {
 
 export function EmptyState({ icon: Icon, title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-800 bg-[#0f131b] px-6 py-9 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#384358] bg-[#1B2438] px-6 py-9 text-center">
       {Icon && (
-        <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-500">
+        <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl border border-[#384358] bg-[#1B2438] text-slate-500">
           <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
       )}
@@ -79,17 +83,17 @@ export function ErrorBanner({ message, onRetry }) {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-xs text-red-200"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B51A2B]/65 bg-[#541A2E]/75 px-4 py-3 text-xs text-rose-100"
     >
       <div className="flex min-w-0 items-center gap-2.5">
-        <AlertCircle className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+        <AlertCircle className="h-4 w-4 shrink-0 text-[#FFA586]" aria-hidden="true" />
         <span className="font-medium">{message}</span>
       </div>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/15 px-3 py-1.5 text-[11px] font-semibold text-red-100 transition hover:bg-red-500/25"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#B51A2B]/65 bg-[#541A2E]/75 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#541A2E]"
         >
           <RotateCw className="h-3 w-3" aria-hidden="true" />
           Retry
@@ -101,17 +105,15 @@ export function ErrorBanner({ message, onRetry }) {
 
 export function StatusPill({ children, tone = 'neutral', dot = false, pulse = false, className = '' }) {
   const tones = {
-    emerald: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
-    sky: 'border-sky-500/30 bg-sky-500/10 text-sky-400',
-    amber: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
-    red: 'border-red-500/30 bg-red-500/10 text-red-400',
-    neutral: 'border-slate-700 bg-slate-800/70 text-slate-300',
+    peach: 'border-[#FFA586]/40 bg-[#FFA586]/12 text-[#FFA586]',
+    crimson: 'border-[#B51A2B]/60 bg-[#B51A2B]/20 text-white',
+    burgundy: 'border-[#FFA586]/30 bg-[#541A2E]/70 text-[#FFA586]',
+    neutral: 'border-[#384358] bg-[#384358]/60 text-slate-200',
   };
   const dotColors = {
-    emerald: 'bg-emerald-500',
-    sky: 'bg-sky-400',
-    amber: 'bg-amber-400',
-    red: 'bg-red-500',
+    peach: 'bg-[#FFA586]',
+    crimson: 'bg-[#B51A2B]',
+    burgundy: 'bg-[#FFA586]',
     neutral: 'bg-slate-400',
   };
 
