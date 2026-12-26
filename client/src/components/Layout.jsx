@@ -218,106 +218,109 @@ export function Layout({ children }) {
       </aside>
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
-        <header className="surface-header sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-800/90 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link to="/" className="flex shrink-0 items-center gap-2 lg:hidden">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                <Zap className="h-4 w-4 fill-white" aria-hidden="true" />
-              </div>
-              <span className="font-display text-sm font-bold tracking-tight text-white">
-                Krikbuzz <span className="text-emerald-400">Live</span>
-              </span>
-            </Link>
-
-            <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
-              {match?.teams?.teamA && (
-                <div className="flex items-center -space-x-1">
-                  <TeamLogo code={match.teams.teamA.shortName} size="xs" />
-                  <TeamLogo code={match.teams.teamB.shortName} size="xs" />
+      <div className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">
+        {/* Floating Rounded Minimal Topbar */}
+        <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
+          <header className="mx-auto flex h-13 max-w-[1420px] items-center justify-between gap-3 rounded-full border border-slate-800/90 bg-[#11161f]/95 px-3 shadow-lg shadow-black/25 backdrop-blur-md sm:px-4">
+            <div className="flex min-w-0 items-center gap-2.5 pl-0.5">
+              <Link to="/" className="flex shrink-0 items-center gap-2 lg:hidden">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white">
+                  <Zap className="h-4 w-4 fill-white" aria-hidden="true" />
                 </div>
-              )}
-              <span className="font-display truncate text-sm font-semibold tracking-tight text-white">
-                {match?.title || 'India vs Australia'}
-              </span>
-              {match?.venue && (
-                <span className="hidden truncate border-l border-slate-800 pl-2.5 text-xs text-slate-400 xl:inline">
-                  {match.venue}
+                <span className="font-display text-sm font-bold tracking-tight text-white">
+                  Krikbuzz
                 </span>
+              </Link>
+
+              <div className="hidden min-w-0 items-center gap-2 lg:flex">
+                {match?.teams?.teamA && (
+                  <div className="flex items-center -space-x-1">
+                    <TeamLogo code={match.teams.teamA.shortName} size="xs" />
+                    <TeamLogo code={match.teams.teamB.shortName} size="xs" />
+                  </div>
+                )}
+                <span className="font-display truncate text-[13px] font-semibold tracking-tight text-white">
+                  {match?.title || 'India vs Australia'}
+                </span>
+                {match?.venue && (
+                  <span className="hidden truncate border-l border-slate-700/80 pl-2 text-[11px] text-slate-400 xl:inline">
+                    {match.venue}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <AnimatePresence>
+                {showToast && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2, ease: BROADCAST_EASE }}
+                    role="status"
+                    aria-live="polite"
+                    className="hidden items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-medium text-amber-300 md:flex"
+                  >
+                    <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      Over {lastOverScoredToast.over}: {lastOverScoredToast.actualRuns}r (
+                      {lastOverScoredToast.actualBucket})
+                    </span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <ConnectionBadge compact />
+
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-[10px] font-bold tracking-wider text-sky-400 uppercase lg:hidden"
+                >
+                  Admin
+                </Link>
+              )}
+
+              {isAuthenticated ? (
+                <>
+                  <Link
+                    to="/dashboard"
+                    aria-label="Dashboard"
+                    className="rounded-full border border-slate-800 bg-slate-900 p-1.5 text-slate-300 lg:hidden"
+                  >
+                    <User className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    aria-label="Sign out"
+                    className="rounded-full border border-slate-800 bg-slate-900 p-1.5 text-slate-400 lg:hidden"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </>
+              ) : (
+                <Link
+                  to="/login"
+                  className="rounded-full bg-emerald-600 px-3.5 py-1.5 text-[11px] font-semibold text-white lg:hidden"
+                >
+                  Sign in
+                </Link>
               )}
             </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <AnimatePresence>
-              {showToast && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.2, ease: BROADCAST_EASE }}
-                  role="status"
-                  aria-live="polite"
-                  className="hidden items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-medium text-amber-300 md:flex"
-                >
-                  <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    Over {lastOverScoredToast.over}: {lastOverScoredToast.actualRuns}r (
-                    {lastOverScoredToast.actualBucket})
-                  </span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <ConnectionBadge compact />
-
-            {isAdmin && (
-              <Link
-                to="/admin"
-                className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-[10px] font-bold tracking-wider text-sky-400 uppercase lg:hidden"
-              >
-                Admin
-              </Link>
-            )}
-
-            {isAuthenticated ? (
-              <>
-                <Link
-                  to="/dashboard"
-                  aria-label="Dashboard"
-                  className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-300 lg:hidden"
-                >
-                  <User className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  aria-label="Sign out"
-                  className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 lg:hidden"
-                >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </>
-            ) : (
-              <Link
-                to="/login"
-                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white lg:hidden"
-              >
-                Sign in
-              </Link>
-            )}
-          </div>
-        </header>
+          </header>
+        </div>
 
         <main className="mx-auto w-full max-w-[1460px] flex-1 px-4 py-5 sm:px-6 lg:py-6">
           {children}
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Floating Rounded Mobile Bottom Dock */}
       <nav
         aria-label="Mobile navigation"
-        className="surface-header fixed right-0 bottom-0 left-0 z-40 border-t border-slate-800 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+        className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-40 rounded-full border border-slate-800/90 bg-[#11161f]/95 px-2 py-1.5 shadow-xl shadow-black/40 backdrop-blur-md lg:hidden"
       >
         <div className="grid grid-cols-5 gap-1">
           {MOBILE_NAV.map(({ to, label, icon: Icon }) => {
@@ -326,7 +329,7 @@ export function Layout({ children }) {
               <NavLink
                 key={to}
                 to={to}
-                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-semibold transition-colors ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[10px] font-semibold transition-colors ${
                   active ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -334,7 +337,7 @@ export function Layout({ children }) {
                   <motion.span
                     layoutId="mobile-nav-active"
                     transition={SPRING_SNAPPY}
-                    className="absolute inset-0 rounded-lg border border-emerald-500/25 bg-emerald-500/10"
+                    className="absolute inset-0 rounded-full border border-emerald-500/25 bg-emerald-500/12"
                   />
                 )}
                 <Icon className="relative z-10 h-4 w-4" aria-hidden="true" />

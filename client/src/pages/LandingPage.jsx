@@ -66,71 +66,58 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#0c0f14] text-slate-100">
-      {/* Header & Navigation */}
-      <header className="surface-header sticky top-0 z-30 border-b border-slate-800/90">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link to="/" className="group flex shrink-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white transition-colors group-hover:bg-emerald-500">
-              <Zap className="h-5 w-5 fill-white" aria-hidden="true" />
+      {/* Floating Rounded Minimal Navbar */}
+      <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
+        <header className="mx-auto flex h-13 max-w-5xl items-center justify-between gap-3 rounded-full border border-slate-800/90 bg-[#11161f]/95 px-3 shadow-lg shadow-black/25 backdrop-blur-md sm:px-4">
+          <Link to="/" className="group flex shrink-0 items-center gap-2 pl-1">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white transition-colors group-hover:bg-emerald-500">
+              <Zap className="h-4 w-4 fill-white" aria-hidden="true" />
             </div>
-            <div className="leading-none">
-              <span className="font-display block text-lg font-bold tracking-tight text-white">
-                Krikbuzz <span className="text-emerald-400">Live</span>
-              </span>
-              <span className="mt-0.5 hidden font-mono text-[9px] font-semibold tracking-[0.16em] text-slate-400 uppercase sm:block">
-                Cricket Centre
-              </span>
-            </div>
+            <span className="font-display text-[15px] font-bold tracking-tight text-white">
+              Krikbuzz
+            </span>
           </Link>
 
-          <nav className="hidden items-center gap-6 text-xs font-medium text-slate-300 md:flex">
-            <Link to="/live" className="transition hover:text-white">
-              Live Match
-            </Link>
-            <Link to="/predictions" className="transition hover:text-white">
-              Predictions
-            </Link>
-            <Link to="/leaderboard" className="transition hover:text-white">
-              Leaderboard
-            </Link>
-            <Link to="/chat" className="transition hover:text-white">
-              Fan Chat
-            </Link>
-            <Link to="/ask" className="transition hover:text-white">
-              Ask Match
-            </Link>
+          <nav className="hidden items-center gap-1 text-xs font-medium text-slate-300 md:flex">
+            {[
+              { to: '/live', label: 'Live' },
+              { to: '/predictions', label: 'Predict' },
+              { to: '/leaderboard', label: 'Ranks' },
+              { to: '/chat', label: 'Chat' },
+              { to: '/ask', label: 'Ask' },
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="rounded-full px-3 py-1.5 transition hover:bg-slate-800/80 hover:text-white"
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <ConnectionBadge compact showSeq={false} />
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
               >
                 Dashboard
               </Link>
             ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="hidden rounded-lg border border-slate-700 bg-slate-800/60 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 sm:inline-flex"
-                >
-                  Log in
-                </Link>
-                <Link
-                  to="/signup"
-                  className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
-                >
-                  Sign up
-                </Link>
-              </>
+              <Link
+                to="/login"
+                className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
+              >
+                Sign in
+              </Link>
             )}
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
-      <main className="mx-auto max-w-7xl space-y-12 px-4 pt-10 pb-20 sm:px-6 lg:pt-12">
+      <main className="mx-auto max-w-7xl space-y-12 px-4 pt-8 pb-20 sm:px-6 lg:pt-10">
         {/* Featured Live Match Hero & Animated Scoreboard */}
         <section aria-label="Featured live match">
           <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
