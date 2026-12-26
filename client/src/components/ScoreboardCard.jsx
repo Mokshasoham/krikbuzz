@@ -75,9 +75,15 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
     if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
     flashTimerRef.current = setTimeout(() => setFlashClass(''), 1200);
 
-    setOverlaySignal(signal);
-    if (overlayTimerRef.current) clearTimeout(overlayTimerRef.current);
-    overlayTimerRef.current = setTimeout(() => setOverlaySignal(null), signal.durationMs || 2400);
+    // Inline UmpireDockBar animates every delivery; floating overlay pops on highlight calls
+    if (signal.isMajor) {
+      setOverlaySignal(signal);
+      if (overlayTimerRef.current) clearTimeout(overlayTimerRef.current);
+      overlayTimerRef.current = setTimeout(
+        () => setOverlaySignal(null),
+        signal.durationMs || 2800
+      );
+    }
   }, [latestBall]);
 
   useEffect(() => {
@@ -477,7 +483,7 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
                         layout
                         initial={{ opacity: 0, scale: 0.6, x: 8 }}
                         animate={{ opacity: 1, scale: isLatest ? 1.06 : 1, x: 0 }}
-                        exit={{ opacity: 0, scale: 0.6 }}
+                        exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.1 } }}
                         transition={SPRING_SNAPPY}
                         title={`Delivery ${item.badge ?? item.runs ?? 0}`}
                         className={`flex h-8 min-w-[2.1rem] items-center justify-center rounded-full border px-2 font-mono text-[11px] font-bold tabular-nums sm:h-9 sm:min-w-[2.3rem] sm:text-xs ${getBallBadgeTone(
