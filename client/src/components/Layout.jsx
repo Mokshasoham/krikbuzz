@@ -1,17 +1,20 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ChevronRight,
   LayoutDashboard,
   LogOut,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Radio,
   ShieldCheck,
   Sparkles,
   Target,
   Trophy,
   User,
+  X,
   Zap,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
@@ -20,12 +23,12 @@ import { BROADCAST_EASE, SPRING_SNAPPY } from './MotionPrimitives.jsx';
 import { TeamLogo } from './TeamLogo.jsx';
 
 const BASE_NAV = [
-  { to: '/live', label: 'Live Match', icon: Radio, liveDot: true },
+  { to: '/live', label: 'Live', icon: Radio, liveDot: true },
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/predictions', label: 'Predictions', icon: Target },
-  { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
-  { to: '/chat', label: 'Fan Chat', icon: MessageSquare },
-  { to: '/ask', label: 'Ask Match', icon: Sparkles },
+  { to: '/predictions', label: 'Predict', icon: Target },
+  { to: '/leaderboard', label: 'Ranks', icon: Trophy },
+  { to: '/chat', label: 'Chat', icon: MessageSquare },
+  { to: '/ask', label: 'Ask', icon: Sparkles },
 ];
 
 const MOBILE_NAV = [
@@ -36,14 +39,28 @@ const MOBILE_NAV = [
   { to: '/ask', label: 'Ask', icon: Sparkles },
 ];
 
+const SIDEBAR_STORAGE_KEY = 'krikbuzz_sidebar_open';
+
+function readInitialSidebarState() {
+  try {
+    const raw = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    return raw === null ? true : raw === 'true';
+  } catch {
+    return true;
+  }
+}
+
 export function Layout({ children }) {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { match, lastOverScoredToast } = useMatchSocket();
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [desktopOpen, setDesktopOpen] = useState(readInitialSidebarState);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   const navItems = isAdmin
-    ? [...BASE_NAV, { to: '/admin', label: 'Admin Console', icon: ShieldCheck, accent: 'sky' }]
+    ? [...BASE_NAV, { to: '/admin', label: 'Admin', icon: ShieldCheck, accent: 'sky' }]
     : BASE_NAV;
 
   const isNavActive = (to) => {
@@ -51,181 +68,271 @@ export function Layout({ children }) {
     return location.pathname === to;
   };
 
+  const toggleDesktopSidebar = () => {
+    setDesktopOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  // Close mobile drawer on route change or Escape key
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
+
   const handleLogout = () => {
     logout();
+    setMobileOpen(false);
     navigate('/login');
   };
 
   const showToast = lastOverScoredToast && Date.now() - lastOverScoredToast.ts < 8500;
 
-  return (
-    <div className="flex min-h-screen bg-[#0c0f14] text-slate-100">
-      {/* Desktop Sidebar */}
-      <aside
-        aria-label="Primary navigation"
-        className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-slate-800/90 bg-[#0f131b] lg:flex"
-      >
-        <div className="flex h-16 items-center border-b border-slate-800/90 px-5">
-          <Link to="/" className="group flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white transition-colors group-hover:bg-emerald-500">
-              <Zap className="h-5 w-5 fill-white" aria-hidden="true" />
-            </div>
-            <div className="leading-none">
-              <span className="font-display block text-[17px] font-bold tracking-tight text-white">
-                Krikbuzz <span className="text-emerald-400">Live</span>
-              </span>
-              <span className="mt-0.5 block font-mono text-[9px] font-semibold tracking-[0.16em] text-slate-500 uppercase">
-                Match Centre
-              </span>
-            </div>
-          </Link>
-        </div>
+  const renderSidebarBody = ({ onClose, isMobile = false }) => (
+    <div className="flex h-full w-[212px] flex-col">
+      {/* Minimal Brand + Slide Close Button */}
+      <div className="flex items-center justify-between px-3.5 pt-3.5 pb-3">
+        <Link
+          to="/"
+          onClick={isMobile ? onClose : undefined}
+          className="group flex items-center gap-2"
+        >
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white transition-colors group-hover:bg-emerald-500">
+            <Zap className="h-4 w-4 fill-white" aria-hidden="true" />
+          </div>
+          <span className="font-display text-[15px] font-bold tracking-tight text-white">
+            Krikbuzz
+          </span>
+        </Link>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
-          <p className="mb-2 px-3 font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-500 uppercase">
-            Menu
-          </p>
-          {navItems.map(({ to, label, icon: Icon, liveDot, accent }) => {
-            const active = isNavActive(to);
-            return (
-              <NavLink
-                key={to}
-                to={to}
-                className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={isMobile ? 'Close navigation menu' : 'Collapse sidebar'}
+          title={isMobile ? 'Close menu' : 'Close sidebar'}
+          className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-800 hover:text-white"
+        >
+          {isMobile ? (
+            <X className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {/* Minimal Rounded Nav Pills */}
+      <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-2">
+        {navItems.map(({ to, label, icon: Icon, liveDot, accent }) => {
+          const active = isNavActive(to);
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={isMobile ? onClose : undefined}
+              className={`relative flex items-center gap-2.5 rounded-full px-3 py-2 text-[13px] font-medium transition-colors ${
+                active
+                  ? accent === 'sky'
+                    ? 'text-sky-300'
+                    : 'text-white'
+                  : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId={isMobile ? 'mobile-drawer-active' : 'desktop-nav-active'}
+                  transition={SPRING_SNAPPY}
+                  className={`absolute inset-0 rounded-full border ${
+                    accent === 'sky'
+                      ? 'border-sky-500/30 bg-sky-500/12'
+                      : 'border-emerald-500/30 bg-emerald-500/12'
+                  }`}
+                />
+              )}
+              <Icon
+                className={`relative z-10 h-4 w-4 shrink-0 ${
                   active
                     ? accent === 'sky'
-                      ? 'text-sky-300'
-                      : 'text-white'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
+                      ? 'text-sky-400'
+                      : 'text-emerald-400'
+                    : 'text-slate-500'
                 }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="desktop-nav-active"
-                    transition={SPRING_SNAPPY}
-                    className={`absolute inset-0 rounded-lg border ${
-                      accent === 'sky'
-                        ? 'border-sky-500/25 bg-sky-500/10'
-                        : 'border-emerald-500/25 bg-emerald-500/10'
-                    }`}
-                  />
-                )}
-                {active && (
-                  <motion.span
-                    layoutId="desktop-nav-bar"
-                    transition={SPRING_SNAPPY}
-                    className={`absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full ${
-                      accent === 'sky' ? 'bg-sky-400' : 'bg-emerald-500'
-                    }`}
-                  />
-                )}
-                <Icon
-                  className={`relative z-10 h-4 w-4 shrink-0 ${
-                    active
-                      ? accent === 'sky'
-                        ? 'text-sky-400'
-                        : 'text-emerald-400'
-                      : 'text-slate-500'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className="relative z-10">{label}</span>
-                {liveDot && (
-                  <span className="relative z-10 ml-auto h-1.5 w-1.5 rounded-full bg-emerald-500 live-dot" />
-                )}
-              </NavLink>
-            );
-          })}
-        </nav>
+                aria-hidden="true"
+              />
+              <span className="relative z-10 truncate">{label}</span>
+              {liveDot && (
+                <span className="relative z-10 ml-auto h-1.5 w-1.5 rounded-full bg-emerald-500 live-dot" />
+              )}
+            </NavLink>
+          );
+        })}
+      </nav>
 
-        {/* Live Match Mini-Scorecard */}
-        {match?.scoreboard && (
+      {/* Compact Live Score Pill */}
+      {match?.scoreboard && (
+        <Link
+          to="/live"
+          onClick={isMobile ? onClose : undefined}
+          className="mx-2.5 mb-2.5 flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-[#0f131b] px-2.5 py-2 transition hover:border-slate-700"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <TeamLogo code={match.scoreboard.battingShortName} size="xs" />
+            <div className="min-w-0 leading-tight">
+              <span className="font-display block text-xs font-bold text-white">
+                {match.scoreboard.battingShortName}
+              </span>
+              <span className="font-mono text-[9px] text-slate-400 tabular-nums">
+                {match.scoreboard.overs} ov
+              </span>
+            </div>
+          </div>
+          <span className="font-score text-xl font-bold leading-none text-white tabular-nums">
+            {match.scoreboard.runs}
+            <span className="text-slate-500">/</span>
+            {match.scoreboard.wickets}
+          </span>
+        </Link>
+      )}
+
+      {/* Compact User Footer */}
+      <div className="border-t border-slate-800/80 p-2.5">
+        {isAuthenticated ? (
+          <div className="flex items-center gap-2 rounded-full border border-slate-800 bg-[#0f131b] py-1.5 pr-1.5 pl-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 font-display text-[10px] font-bold text-white uppercase">
+              {user.name.slice(0, 2)}
+            </div>
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-white">
+              {user.name}
+            </span>
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sign out"
+              title="Sign out"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-500/15 hover:text-red-400"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
           <Link
-            to="/live"
-            className="group mx-3 mb-3 block rounded-xl border border-slate-800 bg-[#141923] p-3 transition hover:border-slate-700"
+            to="/login"
+            onClick={isMobile ? onClose : undefined}
+            className="block rounded-full bg-emerald-600 py-2 text-center text-xs font-semibold text-white transition hover:bg-emerald-500"
           >
-            <div className="flex items-center justify-between font-mono text-[9px] font-semibold tracking-[0.12em] uppercase">
-              <span className="flex items-center gap-1.5 text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 live-dot" />
-                Inn {match.innings} • Match #{match.cycle}
-              </span>
-              <ChevronRight className="h-3 w-3 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-400" />
-            </div>
-            <div className="mt-2.5 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <TeamLogo code={match.scoreboard.battingShortName} size="xs" />
-                <span className="font-display text-sm font-bold text-white">
-                  {match.scoreboard.battingShortName}
-                </span>
-              </div>
-              <span className="font-score text-2xl font-bold leading-none text-white tabular-nums">
-                {match.scoreboard.runs}
-                <span className="text-slate-500">/</span>
-                {match.scoreboard.wickets}
-              </span>
-            </div>
-            <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-slate-400 tabular-nums">
-              <span>{match.scoreboard.overs} ov</span>
-              <span className="text-slate-300">CRR {Number(match.scoreboard.runRate || 0).toFixed(2)}</span>
-            </div>
+            Sign in
           </Link>
         )}
+      </div>
+    </div>
+  );
 
-        {/* User Account Footer */}
-        <div className="border-t border-slate-800/90 p-3">
-          {isAuthenticated ? (
-            <div className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-[#141923] p-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 font-display text-xs font-bold text-white uppercase">
-                {user.name.slice(0, 2)}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-white">{user.name}</p>
-                <p
-                  className={`truncate font-mono text-[9px] font-semibold tracking-[0.12em] uppercase ${
-                    isAdmin ? 'text-sky-400' : 'text-emerald-400'
-                  }`}
-                >
-                  {user.role}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                aria-label="Sign out"
-                title="Sign out"
-                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-500/15 hover:text-red-400"
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-              </button>
+  return (
+    <div className="flex min-h-screen bg-[#0c0f14] text-slate-100">
+      {/* Desktop Minimal Floating Sliding Sidebar */}
+      <div className="sticky top-0 hidden h-screen shrink-0 lg:block">
+        <motion.aside
+          aria-label="Primary navigation"
+          aria-hidden={!desktopOpen}
+          initial={false}
+          animate={{
+            width: desktopOpen ? 224 : 0,
+            opacity: desktopOpen ? 1 : 0,
+          }}
+          transition={{ duration: 0.28, ease: BROADCAST_EASE }}
+          style={{ pointerEvents: desktopOpen ? 'auto' : 'none' }}
+          className="h-full overflow-hidden"
+        >
+          <motion.div
+            initial={false}
+            animate={{ x: desktopOpen ? 0 : -24 }}
+            transition={{ duration: 0.28, ease: BROADCAST_EASE }}
+            className="py-3 pl-3 h-full"
+          >
+            <div className="h-full overflow-hidden rounded-2xl border border-slate-800/90 bg-[#11161f]/95 shadow-lg shadow-black/25 backdrop-blur-md">
+              {renderSidebarBody({ onClose: toggleDesktopSidebar, isMobile: false })}
             </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                to="/login"
-                className="rounded-lg border border-slate-700 bg-slate-800/60 py-2 text-center text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
-              >
-                Log in
-              </Link>
-              <Link
-                to="/signup"
-                className="rounded-lg bg-emerald-600 py-2 text-center text-xs font-semibold text-white transition hover:bg-emerald-500"
-              >
-                Sign up
-              </Link>
-            </div>
-          )}
-        </div>
-      </aside>
+          </motion.div>
+        </motion.aside>
+      </div>
+
+      {/* Mobile / Tablet Slide-Over Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileOpen(false)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
+            />
+            <motion.aside
+              initial={{ x: '-105%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-105%' }}
+              transition={{ duration: 0.28, ease: BROADCAST_EASE }}
+              className="absolute top-3 bottom-3 left-3 overflow-hidden rounded-2xl border border-slate-800 bg-[#11161f] shadow-2xl shadow-black/50"
+            >
+              {renderSidebarBody({ onClose: () => setMobileOpen(false), isMobile: true })}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">
         {/* Floating Rounded Minimal Topbar */}
-        <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
-          <header className="mx-auto flex h-13 max-w-[1420px] items-center justify-between gap-3 rounded-full border border-slate-800/90 bg-[#11161f]/95 px-3 shadow-lg shadow-black/25 backdrop-blur-md sm:px-4">
-            <div className="flex min-w-0 items-center gap-2.5 pl-0.5">
+        <div className="sticky top-0 z-30 px-3 pt-3 sm:px-5">
+          <header className="mx-auto flex h-13 max-w-[1440px] items-center justify-between gap-3 rounded-full border border-slate-800/90 bg-[#11161f]/95 px-2.5 shadow-lg shadow-black/25 backdrop-blur-md sm:px-3.5">
+            <div className="flex min-w-0 items-center gap-2">
+              {/* Desktop sidebar toggle (visible when closed) */}
+              <AnimatePresence initial={false}>
+                {!desktopOpen && (
+                  <motion.button
+                    key="desktop-open-btn"
+                    type="button"
+                    initial={{ opacity: 0, scale: 0.85, width: 0 }}
+                    animate={{ opacity: 1, scale: 1, width: 32 }}
+                    exit={{ opacity: 0, scale: 0.85, width: 0 }}
+                    transition={{ duration: 0.2, ease: BROADCAST_EASE }}
+                    onClick={toggleDesktopSidebar}
+                    aria-label="Open sidebar"
+                    title="Open sidebar"
+                    className="hidden h-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-700/80 bg-slate-800/70 text-slate-200 transition hover:bg-slate-800 hover:text-white lg:flex"
+                  >
+                    <PanelLeftOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </motion.button>
+                )}
+              </AnimatePresence>
+
+              {/* Mobile drawer toggle */}
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open navigation menu"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 lg:hidden"
+              >
+                <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+              </button>
+
               <Link to="/" className="flex shrink-0 items-center gap-2 lg:hidden">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white">
-                  <Zap className="h-4 w-4 fill-white" aria-hidden="true" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white">
+                  <Zap className="h-3.5 w-3.5 fill-white" aria-hidden="true" />
                 </div>
                 <span className="font-display text-sm font-bold tracking-tight text-white">
                   Krikbuzz
@@ -233,6 +340,17 @@ export function Layout({ children }) {
               </Link>
 
               <div className="hidden min-w-0 items-center gap-2 lg:flex">
+                {!desktopOpen && (
+                  <Link
+                    to="/"
+                    className="mr-1 flex shrink-0 items-center gap-1.5 border-r border-slate-700/80 pr-2.5"
+                  >
+                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white">
+                      <Zap className="h-3 w-3 fill-white" aria-hidden="true" />
+                    </div>
+                    <span className="font-display text-xs font-bold text-white">Krikbuzz</span>
+                  </Link>
+                )}
                 {match?.teams?.teamA && (
                   <div className="flex items-center -space-x-1">
                     <TeamLogo code={match.teams.teamA.shortName} size="xs" />
@@ -312,7 +430,7 @@ export function Layout({ children }) {
           </header>
         </div>
 
-        <main className="mx-auto w-full max-w-[1460px] flex-1 px-4 py-5 sm:px-6 lg:py-6">
+        <main className="mx-auto w-full max-w-[1460px] flex-1 px-4 py-5 sm:px-5 lg:py-6">
           {children}
         </main>
       </div>
