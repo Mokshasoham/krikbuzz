@@ -232,8 +232,10 @@ export function FixturesSection({
     upcoming: [],
     completed: [],
     source: 'schedule-snapshot',
+    liveFeedConnected: false,
     snapshotDate: null,
     fetchedAt: null,
+    providerMeta: null,
   });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -256,8 +258,10 @@ export function FixturesSection({
         upcoming: dedupeById(data.upcoming),
         completed: dedupeById(data.completed),
         source: data.source || 'schedule-snapshot',
+        liveFeedConnected: Boolean(data.liveFeedConnected),
         snapshotDate: data.snapshotDate || null,
         fetchedAt: data.fetchedAt || null,
+        providerMeta: data.providerMeta || null,
       });
       setError('');
     } catch (err) {
@@ -407,6 +411,19 @@ export function FixturesSection({
       )}
 
       {error && <ErrorBanner message={error} onRetry={() => loadFixtures({ isInitial: true })} />}
+
+      {!error && fixtures.providerMeta?.error && (
+        <div
+          role="status"
+          className="rounded-xl border border-[#FFA586]/35 bg-[#541A2E]/45 px-4 py-2.5 text-xs text-[#FFA586]"
+        >
+          <span className="font-semibold text-white">Live feed notice:</span>{' '}
+          {fixtures.providerMeta.error}
+          {fixtures.source === 'schedule-snapshot'
+            ? ' — showing last verified schedule snapshot until the provider recovers.'
+            : ''}
+        </div>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">

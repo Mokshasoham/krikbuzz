@@ -1360,4 +1360,235 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     assert.equal(mapped.completed.length, 24);
     assert.equal(mapped.live.length + mapped.upcoming.length + mapped.completed.length, 26);
   });
+
+  it('fetches paginated currentMatches (page 3+) and cricScore, merges without duplicates, and handles status variants & provider failures', async () => {
+    const {
+      normalizeMatchStatus,
+      parseTeamLabel,
+      parseScoreString,
+      parseCricScoreMatches,
+      mergeProviderMatches,
+      fetchCricketDataLive,
+    } = await import('../src/services/fixtureService.js');
+
+    // 1. All live/break/upcoming/final status variants
+    assert.equal(normalizeMatchStatus({ status: 'LIVE' }), 'live');
+    assert.equal(normalizeMatchStatus({ status: 'IN_PROGRESS' }), 'live');
+    assert.equal(normalizeMatchStatus({ status: 'IN PLAY' }), 'live');
+    assert.equal(normalizeMatchStatus({ status: '1ST INNINGS' }), 'live');
+    assert.equal(normalizeMatchStatus({ status: '2ND INNINGS' }), 'live');
+    assert.equal(normalizeMatchStatus({ status: 'INNINGS BREAK' }), 'live');
+    assert.equal(normalizeMatchStatus({ status: 'STUMPS' }), 'live');
+    assert.equal(normalizeMatchStatus({ status: 'Play suspended due to rain' }), 'live');
+    assert.equal(normalizeMatchStatus({ ms: 'live', status: '' }), 'live');
+    assert.equal(normalizeMatchStatus({ ms: 'fixture', status: 'Match starts soon' }), 'upcoming');
+    assert.equal(normalizeMatchStatus({ ms: 'result', status: 'India won by 35 runs' }), 'completed');
+    // Past scheduled start time alone MUST NOT mark a match live without provider live status
+    assert.equal(
+      normalizeMatchStatus({
+        status: '',
+        matchStarted: false,
+        matchEnded: false,
+        dateTimeGMT: '2026-12-20T10:00:00',
+      }),
+      'upcoming'
+    );
+
+    // 2. cricScore team & score parsing
+    assert.deepEqual(parseTeamLabel('India [IND]'), { name: 'India', shortName: 'IND' });
+    assert.deepEqual(parseTeamLabel('Sri Lanka [SL]'), { name: 'Sri Lanka', shortName: 'SL' });
+    assert.deepEqual(parseScoreString('259/6 (20)', 'India', 'IND'), [
+      { teamShortName: 'IND', teamName: 'India', runs: 259, wickets: 6, overs: '20' },
+    ]);
+    assert.deepEqual(parseScoreString('141 (19.1 ov)', 'Melbourne Renegades', 'REN'), [
+      { teamShortName: 'REN', teamName: 'Melbourne Renegades', runs: 141, wickets: 10, overs: '19.1' },
+    ]);
+
+    // 3. Simulated provider where IND vs SL 3rd T20I appears on page 3 (offset=50) AND in cricScore
+    const makeRow = (id, name, status, matchStarted = false, matchEnded = true) => ({
+      id,
+      name,
+      matchType: 't20',
+      venue: 'Test Venue',
+      date: '2026-12-27',
+      dateTimeGMT: '2026-12-27T13:30:00',
+      teams: ['Team A', 'Team B'],
+      status,
+      matchStarted,
+      matchEnded,
+      score: matchStarted ? [{ r: 120, w: 4, o: 15, inning: 'Team A Inning 1' }] : [],
+    });
+
+    const page1 = Array.from({ length: 25 }, (_, i) =>
+      makeRow(`p1-${i}`, `Domestic ${i} vs Side ${i}, Round 1, Domestic Cup`, 'Team A won by 10 runs')
+    );
+    const page2 = Array.from({ length: 25 }, (_, i) =>
+      makeRow(`p2-${i}`, `Domestic B${i} vs Side B${i}, Round 2, Domestic Cup`, 'Team B won by 4 wkts')
+    );
+    const indSlId = 'provider-ind-sl-3rd-t20i';
+    const page3 = [
+      {
+        id: indSlId,
+        name: 'India vs Sri Lanka, 3rd T20I, Sri Lanka tour of India 2026',
+        matchType: 't20',
+        venue: 'Maharashtra Cricket Association Stadium, Pune',
+        date: '2026-12-27',
+        dateTimeGMT: '2026-12-27T13:30:00',
+        teams: ['India', 'Sri Lanka'],
+        status: '2nd Innings - Sri Lanka need 40 runs in 12 balls',
+        matchStarted: true,
+        matchEnded: false,
+        score: [
+          { r: 259, w: 6, o: 20, inning: 'India Inning 1' },
+          { r: 220, w: 7, o: 18, inning: 'Sri Lanka Inning 1' },
+        ],
+      },
+    ];
+
+    const calls = [];
+    const mockFetch = async (url) => {
+      calls.push(url);
+      if (url.includes('/cricScore')) {
+        return {
+          ok: true,
+          status: 200,
+          json: {
+            status: 'success',
+            info: { hitsToday: 10, hitsLimit: 100 },
+            data: [
+              {
+                id: indSlId,
+                name: 'India vs Sri Lanka, 3rd T20I',
+                matchType: 't20',
+                series: 'Sri Lanka tour of India 2026',
+                status: 'Sri Lanka need 40 runs in 12 balls',
+                ms: 'live',
+                t1: 'India [IND]',
+                t2: 'Sri Lanka [SL]',
+                t1s: '259/6 (20)',
+                t2s: '220/7 (18)',
+                dateTimeGMT: '2026-12-27T13:30:00',
+              },
+              {
+                id: 'cs-only-upcoming',
+                matchType: 'odi',
+                series: 'Zimbabwe tour of India 2027',
+                status: 'Match starts at 13:30 IST',
+                ms: 'fixture',
+                t1: 'India [IND]',
+                t2: 'Zimbabwe [ZIM]',
+                t1s: '',
+                t2s: '',
+                dateTimeGMT: '2027-01-03T08:00:00',
+              },
+            ],
+          },
+        };
+      }
+      if (url.includes('offset=0')) {
+        return {
+          ok: true,
+          status: 200,
+          json: { status: 'success', info: { hitsToday: 11, hitsLimit: 100, totalRows: 51 }, data: page1 },
+        };
+      }
+      if (url.includes('offset=25')) {
+        return {
+          ok: true,
+          status: 200,
+          json: { status: 'success', info: { hitsToday: 12, hitsLimit: 100, totalRows: 51 }, data: page2 },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: { status: 'success', info: { hitsToday: 13, hitsLimit: 100, totalRows: 51 }, data: page3 },
+      };
+    };
+
+    const liveRes = await fetchCricketDataLive({ apiKey: 'test-key', fetchFn: mockFetch });
+    assert.equal(liveRes.ok, true);
+    assert.equal(calls.length, 4); // cricScore + offset=0 + offset=25 + offset=50
+    assert.equal(liveRes.providerMeta.currentMatches.pagesFetched, 3);
+    assert.equal(liveRes.providerMeta.currentMatches.totalRows, 51);
+    assert.equal(liveRes.data.live.length, 1);
+    assert.equal(liveRes.data.live[0].id, indSlId);
+    assert.equal(liveRes.data.live[0].venue, 'Maharashtra Cricket Association Stadium, Pune');
+    assert.equal(liveRes.data.upcoming.length, 1);
+    assert.equal(liveRes.data.upcoming[0].id, 'cs-only-upcoming');
+    assert.equal(liveRes.data.completed.length, 50);
+
+    // 4. cricScore-only match surfaces even when currentMatches omits it or fails
+    const csOnlyRes = await fetchCricketDataLive({
+      apiKey: 'test-key',
+      fetchFn: async (url) => {
+        if (url.includes('/cricScore')) {
+          return {
+            ok: true,
+            status: 200,
+            json: {
+              status: 'success',
+              info: { hitsToday: 5, hitsLimit: 100 },
+              data: [
+                {
+                  id: 'cs-ind-sl',
+                  matchType: 't20',
+                  series: 'Sri Lanka tour of India 2026',
+                  status: 'INNINGS BREAK',
+                  ms: 'live',
+                  t1: 'India [IND]',
+                  t2: 'Sri Lanka [SL]',
+                  t1s: '259/6 (20)',
+                  t2s: '',
+                  dateTimeGMT: '2026-12-27T13:30:00',
+                },
+              ],
+            },
+          };
+        }
+        return { ok: true, status: 200, json: { status: 'failure', reason: 'Hits limit exceeded' } };
+      },
+    });
+    assert.equal(csOnlyRes.ok, true);
+    assert.equal(csOnlyRes.data.live.length, 1);
+    assert.equal(csOnlyRes.data.live[0].id, 'cs-ind-sl');
+    assert.ok(csOnlyRes.providerMeta.error.includes('Hits limit exceeded'));
+
+    // 5. Complete failure (timeout / rate limit) surfaces honest providerMeta.error
+    const failRes = await fetchCricketDataLive({
+      apiKey: 'test-key',
+      fetchFn: async () => {
+        const err = new Error('aborted');
+        err.name = 'AbortError';
+        throw err;
+      },
+    });
+    assert.equal(failRes.ok, false);
+    assert.ok(failRes.providerMeta.error.includes('timed out'));
+
+    // 6. Empty provider response returns ok: false cleanly
+    const emptyRes = await fetchCricketDataLive({
+      apiKey: 'test-key',
+      fetchFn: async () => ({ ok: true, status: 200, json: { status: 'success', data: [] } }),
+    });
+    assert.equal(emptyRes.ok, false);
+    assert.ok(emptyRes.providerMeta.error);
+
+    // 7. mergeProviderMatches deduplicates and keeps live transition accurate
+    const parsedCs = parseCricScoreMatches([
+      {
+        id: 'same-1',
+        matchType: 't20',
+        status: 'IN_PROGRESS',
+        ms: 'live',
+        t1: 'India [IND]',
+        t2: 'Sri Lanka [SL]',
+        t1s: '259/6 (20)',
+        dateTimeGMT: '2026-12-27T13:30:00',
+      },
+    ]);
+    const merged = mergeProviderMatches([], parsedCs);
+    assert.equal(merged.live.length, 1);
+    assert.equal(merged.live[0].inningsScores[0].runs, 259);
+  });
 });

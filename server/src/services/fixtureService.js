@@ -24,6 +24,13 @@ const KNOWN_CODES = new Map([
   ['SCOTLAND', 'SCO'],
   ['NETHERLANDS', 'NED'],
   ['NAMIBIA', 'NAM'],
+  ['NEPAL', 'NEP'],
+  ['OMAN', 'OMA'],
+  ['UAE', 'UAE'],
+  ['UNITED ARAB EMIRATES', 'UAE'],
+  ['USA', 'USA'],
+  ['UNITED STATES OF AMERICA', 'USA'],
+  ['CANADA', 'CAN'],
   ['THAILAND', 'THA'],
   ['UZBEKISTAN', 'UZB'],
   ['GUJARAT', 'GUJ'],
@@ -68,33 +75,43 @@ function shortCodeFromName(name = '') {
   if (upper.startsWith('INDIA ')) return 'IND';
   const words = clean.split(/\s+/).filter(Boolean);
   if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
-  return words.map((w) => w[0]).join('').slice(0, 3).toUpperCase();
+  return words
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 3)
+    .toUpperCase();
 }
 
 function normalizeText(value = '') {
   return String(value || '')
     .toLowerCase()
+    .replace(/[_]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 /**
- * Classifies CricketData.org / external matches robustly using BOTH boolean flags
- * and status text so live/stumps/super-over-in-progress matches are NEVER wrongly
- * marked Completed.
+ * Classifies CricketData.org / external matches robustly using provider status text,
+ * `ms` state (`live` / `fixture` / `result`), and boolean flags (`matchStarted` / `matchEnded`).
+ * Never classifies a match as live solely because its scheduled start time has passed.
  */
 export function normalizeMatchStatus(m = {}) {
   const statusText = normalizeText(m.status);
+  const msState = normalizeText(m.ms);
+
+  const explicitFinalOverride =
+    /(\bwon by\b|\bwon the\b|\babandoned\b|\bno result\b|\bmatch drawn\b|\bcancell?ed\b|\bforfeit|\bwalkover\b)/i;
 
   const explicitLivePattern =
-    /(super over in progress|in progress|\blive\b|\bstumps\b|\bday\s+\d+\b|\blunch\b|\btea\b|innings break|need(?:s)?\s+\d+\s+run|trail(?:s)?\s+by|lead(?:s)?\s+by|opt(?:ed)?\s+to\s+(bat|bowl|field)|elected\s+to\s+(bat|bowl|field)|bad light|rain\s+(delay|stopped|stops)|delayed|match\s+resumes|drinks\s+break)/i;
+    /(super over in progress|in progress|in play|\blive\b|\b(?:1st|2nd|3rd|4th|first|second)\s+innings\b|innings break|\bstumps\b|\bday\s+\d+\b|\blunch\b|\btea\b|\bdinner\b|drinks break|strategic timeout|need(?:s)?\s+\d+\s+run|trail(?:s)?\s+by|lead(?:s)?\s+by|opt(?:ed)?\s+to\s+(bat|bowl|field)|elected\s+to\s+(bat|bowl|field)|bad light|rain\s+(delay|stopped|stops)|delayed|suspended|match\s+resumes|yet to bat|target\s+\d+)/i;
 
   const explicitFinalPattern =
-    /(\bwon by\b|\bwon the\b|\babandoned\b|\bno result\b|\bmatch drawn\b|\bmatch tied\b(?!.*in progress)|\bcancell?ed\b|\bforfeit|\bwalkover\b)/i;
+    /(\bwon by\b|\bwon the\b|\babandoned\b|\bno result\b|\bmatch drawn\b|\bdrawn\b|\bmatch tied\b(?!.*in progress)|\bcancell?ed\b|\bforfeit|\bwalkover\b)/i;
 
   if (statusText) {
-    // Active cues (e.g. "Match tied - Super over in progress...") take precedence!
-    if (explicitLivePattern.test(statusText) && !/\bwon (by|the)\b|\babandoned\b|\bno result\b|\bmatch drawn\b/i.test(statusText)) {
+    // Active cues (e.g. "Match tied - Super over in progress...", "IN_PROGRESS", "2nd Innings")
+    // take precedence unless the text already states a final result.
+    if (explicitLivePattern.test(statusText) && !explicitFinalOverride.test(statusText)) {
       return 'live';
     }
     if (explicitFinalPattern.test(statusText)) {
@@ -102,22 +119,59 @@ export function normalizeMatchStatus(m = {}) {
     }
   }
 
-  if (m.matchEnded === true) return 'completed';
-  if (m.matchStarted === true) return 'live';
-
-  // Fallback for upcoming cues when booleans are missing
-  if (statusText && /(match starts|starts at|not started|yet to begin|preview|toss at)/i.test(statusText)) {
+  // Provider `ms` field (used by CricketData `/v1/cricScore`)
+  if (msState === 'live') return 'live';
+  if (msState === 'result' || msState === 'completed' || msState === 'finished') return 'completed';
+  if (msState === 'fixture' || msState === 'upcoming' || msState === 'sched' || msState === 'scheduled') {
     return 'upcoming';
   }
 
-  if (m.dateTimeGMT) {
-    const startMs = new Date(`${String(m.dateTimeGMT).replace(/\s+/g, 'T').replace(/Z+$/i, '')}Z`).getTime();
-    if (Number.isFinite(startMs) && startMs > Date.now() + 10 * 60_000) {
-      return 'upcoming';
-    }
-  }
+  // Provider boolean flags (used by CricketData `/v1/currentMatches`)
+  if (m.matchEnded === true) return 'completed';
+  if (m.matchStarted === true) return 'live';
 
   return 'upcoming';
+}
+
+/**
+ * Parses `cricScore` team labels such as `"India [IND]"` into `{ name, shortName }`.
+ */
+export function parseTeamLabel(raw = '') {
+  const text = String(raw || '').trim();
+  if (!text) return { name: 'TBD', shortName: 'TBD' };
+  const bracket = text.match(/^(.*?)\s*\[([A-Za-z0-9&-]{2,6})\]\s*$/);
+  if (bracket) {
+    const name = bracket[1].trim() || bracket[2].trim();
+    const shortName = bracket[2].trim().toUpperCase();
+    return { name, shortName };
+  }
+  return { name: text, shortName: shortCodeFromName(text) };
+}
+
+/**
+ * Parses `cricScore` score strings like `"259/6 (20)"`, `"141 (19.1 ov)"`,
+ * or `"228/10 (75.4) & 120/2 (30)"` into structured innings objects.
+ */
+export function parseScoreString(raw = '', teamName = 'Team', teamShortName = 'TM') {
+  const text = String(raw || '').trim();
+  if (!text || /^(yet to bat|tbd|-|—)$/i.test(text)) return [];
+  const parts = text
+    .split('&')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const innings = [];
+  for (const part of parts) {
+    const m = part.match(/^(\d+)(?:\/(\d+))?(?:\s*\(([\d.]+)(?:\s*ov(?:ers?)?)?\))?/i);
+    if (!m) continue;
+    innings.push({
+      teamShortName,
+      teamName,
+      runs: Number(m[1]),
+      wickets: m[2] !== undefined ? Number(m[2]) : 10,
+      overs: m[3] !== undefined ? String(m[3]) : null,
+    });
+  }
+  return innings;
 }
 
 /**
@@ -130,11 +184,19 @@ export function parseInningTeam(rawInning = '', nameA = '', nameB = '', shortA =
     .trim();
 
   if (!cleaned) {
-    return { displayLabel: nameA || 'Team', teamName: nameA || 'Team', teamShortName: shortA || 'TM' };
+    return {
+      displayLabel: nameA || 'Team',
+      teamName: nameA || 'Team',
+      teamShortName: shortA || 'TM',
+    };
   }
 
   const candidate = cleaned.includes(',')
-    ? cleaned.split(',').map((s) => s.trim()).filter(Boolean).pop() || cleaned
+    ? cleaned
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .pop() || cleaned
     : cleaned;
 
   const lowerCand = candidate.toLowerCase();
@@ -142,10 +204,18 @@ export function parseInningTeam(rawInning = '', nameA = '', nameB = '', shortA =
   const lowerB = String(nameB || '').toLowerCase();
 
   if (lowerB && (lowerCand === lowerB || lowerCand.includes(lowerB) || lowerB.includes(lowerCand))) {
-    return { displayLabel: nameB, teamName: nameB, teamShortName: shortB || shortCodeFromName(nameB) };
+    return {
+      displayLabel: nameB,
+      teamName: nameB,
+      teamShortName: shortB || shortCodeFromName(nameB),
+    };
   }
   if (lowerA && (lowerCand === lowerA || lowerCand.includes(lowerA) || lowerA.includes(lowerCand))) {
-    return { displayLabel: nameA, teamName: nameA, teamShortName: shortA || shortCodeFromName(nameA) };
+    return {
+      displayLabel: nameA,
+      teamName: nameA,
+      teamShortName: shortA || shortCodeFromName(nameA),
+    };
   }
 
   const pretty = candidate.replace(/\b\w/g, (ch) => ch.toUpperCase());
@@ -162,22 +232,28 @@ export function parseInningTeam(rawInning = '', nameA = '', nameB = '', shortA =
  */
 export function parseMatchMeta(m = {}, nameA = 'Team A', nameB = 'Team B') {
   const rawName = String(m.name || '').trim();
-  const parts = rawName ? rawName.split(',').map((p) => p.trim()).filter(Boolean) : [];
+  const parts = rawName
+    ? rawName
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean)
+    : [];
   const title = parts[0] || `${nameA} vs ${nameB}`;
-  const subtitle = parts.length >= 3 ? parts[1] : (m.matchType || 'match').toUpperCase();
+  const subtitle = parts.length >= 3 ? parts[1] : String(m.matchType || 'match').toUpperCase();
   const series =
     parts.length >= 3
       ? parts.slice(2).join(', ')
       : parts.length === 2
       ? parts[1]
-      : 'Cricket Fixture';
+      : String(m.series || 'Cricket Fixture').trim() || 'Cricket Fixture';
   return { title, subtitle, series };
 }
 
-function parseCricApiTimestamp(m = {}) {
+export function parseCricApiTimestamp(m = {}) {
   if (m.dateTimeGMT) {
-    const raw = String(m.dateTimeGMT).trim().replace(/\s+/g, 'T').replace(/Z+$/i, '');
-    const parsed = new Date(`${raw}Z`);
+    const raw = String(m.dateTimeGMT).trim().replace(/\s+/g, 'T');
+    const hasTz = /(Z|[+-]\d{2}:\d{2})$/i.test(raw);
+    const parsed = new Date(hasTz ? raw : `${raw}Z`);
     if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
   }
   if (m.date) {
@@ -199,6 +275,7 @@ function stripDetailsForList(item) {
   const { details, ...rest } = item;
   return {
     ...rest,
+    source: 'schedule-snapshot',
     hasScorecard: Boolean(details?.innings?.length),
     inningsScores:
       details?.innings?.map((inn) => ({
@@ -211,7 +288,7 @@ function stripDetailsForList(item) {
   };
 }
 
-function classifySnapshotFixtures(nowMs = Date.now(), { includeDetails = false } = {}) {
+function classifySnapshotFixtures(nowMs = Date.now(), { includeDetails = false, providerMeta = null } = {}) {
   const live = [];
   const upcoming = [];
   const completed = [];
@@ -228,7 +305,7 @@ function classifySnapshotFixtures(nowMs = Date.now(), { includeDetails = false }
       status = 'upcoming';
     }
 
-    const base = { ...fx, status };
+    const base = { ...fx, status, source: 'schedule-snapshot' };
     const item = includeDetails ? base : stripDetailsForList(base);
     if (status === 'live') live.push(item);
     else if (status === 'upcoming') upcoming.push(item);
@@ -244,6 +321,7 @@ function classifySnapshotFixtures(nowMs = Date.now(), { includeDetails = false }
     liveFeedConnected: Boolean(env.cricketApiKey),
     snapshotDate: FIXTURE_SNAPSHOT_DATE,
     fetchedAt: new Date(nowMs).toISOString(),
+    ...(providerMeta ? { providerMeta } : {}),
     live,
     upcoming,
     completed,
@@ -323,14 +401,15 @@ function parseCricApiScorecard(d) {
     };
   });
 
-  // If CricketData returned summary `score[]` without full `scorecard[]`, still show innings totals
   if (innings.length === 0 && scoreList.length > 0) {
     for (const s of scoreList) {
       const teamInfo = parseInningTeam(s.inning, nameA, nameB, shortA, shortB);
       const overs = s.o != null ? String(s.o) : null;
       const oversNum = overs ? Number.parseFloat(overs) : 0;
-      const totalBalls = Math.floor(oversNum) * 6 + Math.round((oversNum - Math.floor(oversNum)) * 10);
-      const runRate = totalBalls > 0 && s.r != null ? Number(((s.r / totalBalls) * 6).toFixed(2)) : null;
+      const totalBalls =
+        Math.floor(oversNum) * 6 + Math.round((oversNum - Math.floor(oversNum)) * 10);
+      const runRate =
+        totalBalls > 0 && s.r != null ? Number(((s.r / totalBalls) * 6).toFixed(2)) : null;
       innings.push({
         label: `${teamInfo.teamName} Innings`,
         teamShortName: teamInfo.teamShortName,
@@ -419,7 +498,9 @@ export function mapCricApiMatches(rawList = []) {
       };
     });
 
-    const scoreParts = inningsScores.map((inn) => `${inn.teamName}: ${inn.runs}/${inn.wickets} (${inn.overs ?? '—'})`);
+    const scoreParts = inningsScores.map(
+      (inn) => `${inn.teamName}: ${inn.runs}/${inn.wickets} (${inn.overs ?? '—'})`
+    );
     const status = normalizeMatchStatus(m);
 
     const item = {
@@ -441,6 +522,7 @@ export function mapCricApiMatches(rawList = []) {
       hasScorecard: Boolean(m.matchStarted || inningsScores.length > 0),
       statusNote: m.status || '',
       source: 'cricketdata-live',
+      providerEndpoint: 'currentMatches',
     };
 
     if (status === 'live') live.push(item);
@@ -463,6 +545,136 @@ export function mapCricApiMatches(rawList = []) {
   };
 }
 
+/**
+ * Maps CricketData `/v1/cricScore` rows (rolling past 7 days + live + next 7 days).
+ */
+export function parseCricScoreMatches(rawList = []) {
+  const seenIds = new Set();
+  const items = [];
+
+  for (const m of rawList) {
+    if (!m?.id || seenIds.has(m.id)) continue;
+    seenIds.add(m.id);
+
+    const teamA = parseTeamLabel(m.t1 || m.teamInfo?.[0]?.name || 'Team A');
+    const teamB = parseTeamLabel(m.t2 || m.teamInfo?.[1]?.name || 'Team B');
+    const inningsScores = [
+      ...parseScoreString(m.t1s, teamA.name, teamA.shortName),
+      ...parseScoreString(m.t2s, teamB.name, teamB.shortName),
+    ];
+    const scoreParts = inningsScores.map(
+      (inn) => `${inn.teamName}: ${inn.runs}/${inn.wickets} (${inn.overs ?? '—'})`
+    );
+
+    const status = normalizeMatchStatus({
+      status: m.status,
+      ms: m.ms,
+      matchStarted: m.ms === 'live' || m.ms === 'result',
+      matchEnded: m.ms === 'result',
+    });
+
+    const startTime = parseCricApiTimestamp(m);
+    const meta = parseMatchMeta(
+      {
+        name: m.name || `${teamA.name} vs ${teamB.name}`,
+        matchType: m.matchType,
+        series: m.series,
+      },
+      teamA.name,
+      teamB.name
+    );
+
+    items.push({
+      id: m.id,
+      title: meta.title,
+      subtitle: m.series && !m.name?.includes(',') ? String(m.matchType || 'T20').toUpperCase() : meta.subtitle,
+      series: String(m.series || meta.series || 'Cricket Fixture').trim(),
+      format: String(m.matchType || 'T20').toUpperCase(),
+      venue: m.venue || 'Venue TBD',
+      teamA,
+      teamB,
+      startTime,
+      endTime: null,
+      dailyStartIst: null,
+      dateLabel: startTime ? startTime.slice(0, 10) : null,
+      status,
+      scoreSummary: scoreParts.length > 0 ? scoreParts.join(' • ') : null,
+      inningsScores: inningsScores.length > 0 ? inningsScores : null,
+      hasScorecard: status === 'live' || status === 'completed' || inningsScores.length > 0,
+      statusNote: m.status || '',
+      source: 'cricketdata-live',
+      providerEndpoint: 'cricScore',
+    });
+  }
+
+  return items;
+}
+
+/**
+ * Merges `currentMatches` (richer venue/score data) and `cricScore` (broader rolling
+ * live/upcoming window) without duplicates, preserving accurate status classification.
+ */
+export function mergeProviderMatches(currentItems = [], cricScoreItems = []) {
+  const byId = new Map();
+  const byKey = new Map();
+
+  const statusRank = { upcoming: 0, live: 2, completed: 3 };
+
+  for (const item of currentItems) {
+    byId.set(item.id, { ...item });
+    byKey.set(dedupeKey(item), item.id);
+  }
+
+  for (const cs of cricScoreItems) {
+    const existingId = byId.has(cs.id) ? cs.id : byKey.get(dedupeKey(cs));
+    if (existingId && byId.has(existingId)) {
+      const prev = byId.get(existingId);
+      const nextStatus =
+        prev.status === 'live' || cs.status === 'live'
+          ? prev.status === 'completed' || cs.status === 'completed'
+            ? statusRank[prev.status] >= statusRank[cs.status]
+              ? prev.status
+              : cs.status
+            : 'live'
+          : statusRank[cs.status] > statusRank[prev.status]
+          ? cs.status
+          : prev.status;
+
+      byId.set(existingId, {
+        ...prev,
+        status: nextStatus,
+        series:
+          prev.series && prev.series !== 'Cricket Fixture'
+            ? prev.series
+            : cs.series || prev.series,
+        inningsScores: prev.inningsScores?.length ? prev.inningsScores : cs.inningsScores,
+        scoreSummary: prev.scoreSummary || cs.scoreSummary,
+        statusNote: prev.statusNote || cs.statusNote,
+        providerEndpoint: 'currentMatches+cricScore',
+      });
+    } else {
+      byId.set(cs.id, { ...cs });
+      byKey.set(dedupeKey(cs), cs.id);
+    }
+  }
+
+  const live = [];
+  const upcoming = [];
+  const completed = [];
+
+  for (const item of byId.values()) {
+    if (item.status === 'live') live.push(item);
+    else if (item.status === 'upcoming') upcoming.push(item);
+    else completed.push(item);
+  }
+
+  live.sort((a, b) => new Date(b.startTime || 0) - new Date(a.startTime || 0));
+  upcoming.sort((a, b) => new Date(a.startTime || 0) - new Date(b.startTime || 0));
+  completed.sort((a, b) => new Date(b.startTime || 0) - new Date(a.startTime || 0));
+
+  return { live, upcoming, completed };
+}
+
 function mergeUpcomingWithoutDuplicates(primaryUpcoming = [], fallbackUpcoming = []) {
   const seenIds = new Set(primaryUpcoming.map((f) => f.id));
   const seenKeys = new Set(primaryUpcoming.map(dedupeKey));
@@ -479,19 +691,196 @@ function mergeUpcomingWithoutDuplicates(primaryUpcoming = [], fallbackUpcoming =
   return merged;
 }
 
-async function fetchCricApiPage(offset = 0) {
+async function defaultFetchJson(url, timeoutMs = 7000) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 7000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const url = `https://api.cricapi.com/v1/currentMatches?apikey=${encodeURIComponent(
-      env.cricketApiKey
-    )}&offset=${offset}`;
     const res = await fetch(url, { signal: controller.signal });
     const json = await res.json();
-    return { ok: res.ok, json };
+    return { ok: res.ok, status: res.status, json };
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/**
+ * Fetches live cricket fixtures from CricketData.org across BOTH:
+ * 1. `/v1/cricScore` (1 hit — rolling 7-day past + ALL live + 7-day upcoming)
+ * 2. `/v1/currentMatches` (paginated across `totalRows`, quota-guarded)
+ *
+ * Returns non-secret `providerMeta` so callers/ops can see exact row counts,
+ * pagination coverage, daily quota usage, and errors without exposing API keys.
+ */
+export async function fetchCricketDataLive({
+  apiKey,
+  fetchFn = defaultFetchJson,
+  maxPagesFree = 4,
+  maxPagesPaid = 8,
+} = {}) {
+  const providerMeta = {
+    hitsToday: null,
+    hitsLimit: null,
+    cricScore: { status: 'skipped', rowsFetched: 0, reason: null },
+    currentMatches: {
+      status: 'skipped',
+      totalRows: 0,
+      rowsFetched: 0,
+      pagesFetched: 0,
+      truncated: false,
+      reason: null,
+    },
+    error: null,
+  };
+
+  let currentRaw = [];
+  let cricScoreRaw = [];
+
+  const updateQuota = (info) => {
+    if (!info) return;
+    if (info.hitsToday != null) providerMeta.hitsToday = Number(info.hitsToday);
+    if (info.hitsLimit != null) providerMeta.hitsLimit = Number(info.hitsLimit);
+  };
+
+  // 1. Fetch `/v1/cricScore` first (1 lightweight hit across international + domestic live)
+  try {
+    const csUrl = `https://api.cricapi.com/v1/cricScore?apikey=${encodeURIComponent(apiKey)}`;
+    const csRes = await fetchFn(csUrl);
+    updateQuota(csRes?.json?.info);
+    if (csRes?.ok && csRes.json?.status === 'success' && Array.isArray(csRes.json.data)) {
+      cricScoreRaw = csRes.json.data;
+      providerMeta.cricScore = {
+        status: 'success',
+        rowsFetched: cricScoreRaw.length,
+        reason: null,
+      };
+    } else {
+      providerMeta.cricScore = {
+        status: csRes?.json?.status || `http_${csRes?.status || 'error'}`,
+        rowsFetched: 0,
+        reason: csRes?.json?.reason || 'Empty or unsuccessful cricScore response',
+      };
+    }
+  } catch (err) {
+    providerMeta.cricScore = {
+      status: 'error',
+      rowsFetched: 0,
+      reason: err?.name === 'AbortError' ? 'cricScore timed out' : err?.message || 'cricScore failed',
+    };
+    logger.warn('fixtures.cricscore_failed', { message: providerMeta.cricScore.reason });
+  }
+
+  // 2. Fetch paginated `/v1/currentMatches` (richer venue & structured innings)
+  try {
+    const p1Url = `https://api.cricapi.com/v1/currentMatches?apikey=${encodeURIComponent(apiKey)}&offset=0`;
+    const p1 = await fetchFn(p1Url);
+    updateQuota(p1?.json?.info);
+
+    if (p1?.ok && p1.json?.status === 'success' && Array.isArray(p1.json.data)) {
+      currentRaw = [...p1.json.data];
+      let pagesFetched = 1;
+      const totalRows = Number(p1.json.info?.totalRows ?? currentRaw.length);
+      const isFreeTier = providerMeta.hitsLimit != null && providerMeta.hitsLimit <= 100;
+      const maxPages = isFreeTier ? maxPagesFree : maxPagesPaid;
+      const reserveQuota = isFreeTier ? 12 : 5;
+
+      while (currentRaw.length < totalRows && pagesFetched < maxPages) {
+        if (
+          providerMeta.hitsLimit != null &&
+          providerMeta.hitsToday != null &&
+          providerMeta.hitsLimit - providerMeta.hitsToday <= reserveQuota
+        ) {
+          providerMeta.currentMatches.truncated = true;
+          providerMeta.currentMatches.reason = `Stopped pagination to preserve quota (${providerMeta.hitsToday}/${providerMeta.hitsLimit})`;
+          break;
+        }
+        const pageUrl = `https://api.cricapi.com/v1/currentMatches?apikey=${encodeURIComponent(
+          apiKey
+        )}&offset=${currentRaw.length}`;
+        const pNext = await fetchFn(pageUrl);
+        updateQuota(pNext?.json?.info);
+        if (
+          !pNext?.ok ||
+          pNext.json?.status !== 'success' ||
+          !Array.isArray(pNext.json.data) ||
+          pNext.json.data.length === 0
+        ) {
+          providerMeta.currentMatches.reason =
+            pNext?.json?.reason || `Stopped pagination on page ${pagesFetched + 1}`;
+          break;
+        }
+        currentRaw = currentRaw.concat(pNext.json.data);
+        pagesFetched += 1;
+      }
+
+      if (currentRaw.length < totalRows && !providerMeta.currentMatches.truncated) {
+        providerMeta.currentMatches.truncated = true;
+        providerMeta.currentMatches.reason =
+          providerMeta.currentMatches.reason ||
+          `Fetched ${currentRaw.length} of ${totalRows} rows (page cap ${maxPages})`;
+      }
+
+      providerMeta.currentMatches = {
+        ...providerMeta.currentMatches,
+        status: 'success',
+        totalRows,
+        rowsFetched: currentRaw.length,
+        pagesFetched,
+      };
+    } else {
+      providerMeta.currentMatches = {
+        ...providerMeta.currentMatches,
+        status: p1?.json?.status || `http_${p1?.status || 'error'}`,
+        reason: p1?.json?.reason || 'Empty or unsuccessful currentMatches response',
+      };
+    }
+  } catch (err) {
+    providerMeta.currentMatches = {
+      ...providerMeta.currentMatches,
+      status: 'error',
+      reason:
+        err?.name === 'AbortError'
+          ? 'currentMatches timed out'
+          : err?.message || 'currentMatches failed',
+    };
+    logger.warn('fixtures.external_api_failed', { message: providerMeta.currentMatches.reason });
+  }
+
+  const mappedCurrent = mapCricApiMatches(currentRaw);
+  const currentFlat = [...mappedCurrent.live, ...mappedCurrent.upcoming, ...mappedCurrent.completed];
+  const parsedCricScore = parseCricScoreMatches(cricScoreRaw);
+  const merged = mergeProviderMatches(currentFlat, parsedCricScore);
+  const totalMerged = merged.live.length + merged.upcoming.length + merged.completed.length;
+
+  if (totalMerged === 0) {
+    const reasons = [
+      providerMeta.cricScore.reason,
+      providerMeta.currentMatches.reason,
+    ].filter(Boolean);
+    providerMeta.error = reasons.length > 0 ? reasons.join(' | ') : 'Provider returned no matches';
+    return { ok: false, providerMeta, data: null };
+  }
+
+  if (providerMeta.cricScore.status !== 'success' && providerMeta.cricScore.reason) {
+    providerMeta.error = `cricScore: ${providerMeta.cricScore.reason}`;
+  } else if (
+    providerMeta.currentMatches.status !== 'success' &&
+    providerMeta.currentMatches.reason
+  ) {
+    providerMeta.error = `currentMatches: ${providerMeta.currentMatches.reason}`;
+  }
+
+  return {
+    ok: true,
+    providerMeta,
+    data: {
+      source: 'cricketdata-live',
+      liveFeedConnected: true,
+      snapshotDate: null,
+      fetchedAt: new Date().toISOString(),
+      providerMeta,
+      ...merged,
+    },
+  };
 }
 
 export async function getCricketFixtures() {
@@ -500,52 +889,38 @@ export async function getCricketFixtures() {
     return cache.data;
   }
 
-  // If CRICKET_API_KEY is configured, fetch live CricketData.org feed (no artificial 20-match cap)
   if (env.cricketApiKey) {
-    try {
-      const page1 = await fetchCricApiPage(0);
-      const json1 = page1.json;
+    const liveRes = await fetchCricketDataLive({ apiKey: env.cricketApiKey });
 
-      if (page1.ok && json1?.status === 'success' && Array.isArray(json1.data) && json1.data.length > 0) {
-        let allRows = [...json1.data];
-        const totalRows = Number(json1.info?.totalRows || allRows.length);
-        const hitsToday = Number(json1.info?.hitsToday ?? 0);
-        const hitsLimit = Number(json1.info?.hitsLimit ?? 0);
-        const hasQuotaForPage2 = !hitsLimit || hitsLimit - hitsToday > 15;
+    if (liveRes.ok && liveRes.data) {
+      const result = liveRes.data;
 
-        // Fetch page 2 when available & quota allows so live matches beyond #25 aren't missed
-        if (totalRows > allRows.length && hasQuotaForPage2) {
-          try {
-            const page2 = await fetchCricApiPage(allRows.length);
-            if (page2.ok && page2.json?.status === 'success' && Array.isArray(page2.json.data)) {
-              allRows = allRows.concat(page2.json.data);
-            }
-          } catch (err) {
-            logger.warn('fixtures.external_api_page2_failed', { message: err.message });
-          }
-        }
-
-        const mapped = mapCricApiMatches(allRows);
-
-        // If external currentMatches omits upcoming scheduled series, supplement without duplicates
-        if (mapped.upcoming.length === 0) {
-          mapped.upcoming = mergeUpcomingWithoutDuplicates(
-            mapped.upcoming,
-            classifySnapshotFixtures(now).upcoming
-          );
-        }
-
-        cache = { data: mapped, expiresAt: now + env.cricketApiCacheMs };
-        return mapped;
+      // Only supplement upcoming scheduled fixtures if provider omitted upcoming items.
+      // NEVER fabricate or inject snapshot `live` matches into a live provider response!
+      if (result.upcoming.length === 0) {
+        result.upcoming = mergeUpcomingWithoutDuplicates(
+          result.upcoming,
+          classifySnapshotFixtures(now).upcoming
+        );
       }
 
-      logger.warn('fixtures.external_api_empty_or_limited', {
-        status: json1?.status,
-        reason: json1?.reason,
-      });
-    } catch (err) {
-      logger.warn('fixtures.external_api_failed', { message: err.message });
+      // Dynamically stretch TTL slightly only if free-tier daily quota is nearly exhausted
+      const { hitsLimit, hitsToday } = liveRes.providerMeta;
+      const remaining =
+        hitsLimit != null && hitsToday != null ? hitsLimit - hitsToday : null;
+      const ttl =
+        remaining != null && remaining < 20
+          ? Math.max(env.cricketApiCacheMs, 1_800_000)
+          : env.cricketApiCacheMs;
+
+      cache = { data: result, expiresAt: now + ttl };
+      return result;
     }
+
+    logger.warn('fixtures.external_api_empty_or_limited', liveRes.providerMeta);
+    const fallback = classifySnapshotFixtures(now, { providerMeta: liveRes.providerMeta });
+    cache = { data: fallback, expiresAt: now + 60_000 };
+    return fallback;
   }
 
   const snapshot = classifySnapshotFixtures(now);
@@ -568,17 +943,13 @@ export async function getCricketFixtureById(id) {
     (fx) => fx.id === cleanId
   );
 
-  // For external API IDs (not in verified local snapshot), fetch live scorecard first
   if (env.cricketApiKey && !localMatch) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 7000);
     try {
       const url = `https://api.cricapi.com/v1/match_scorecard?apikey=${encodeURIComponent(
         env.cricketApiKey
       )}&id=${encodeURIComponent(cleanId)}`;
-      const res = await fetch(url, { signal: controller.signal });
-      const json = await res.json();
-      if (res.ok && json?.status === 'success' && json?.data) {
+      const { ok, json } = await defaultFetchJson(url, 7000);
+      if (ok && json?.status === 'success' && json?.data) {
         const parsed = parseCricApiScorecard(json.data);
         detailCache.set(cleanId, {
           data: parsed,
@@ -589,11 +960,8 @@ export async function getCricketFixtureById(id) {
       logger.warn('fixtures.scorecard_api_empty', { id: cleanId, reason: json?.reason });
     } catch (err) {
       logger.warn('fixtures.scorecard_api_failed', { id: cleanId, message: err.message });
-    } finally {
-      clearTimeout(timeout);
     }
 
-    // Fall back cleanly to summary innings scores from cached currentMatches list
     const list = await getCricketFixtures();
     const found = [...list.live, ...list.upcoming, ...list.completed].find((f) => f.id === cleanId);
     if (found) {
@@ -616,7 +984,7 @@ export async function getCricketFixtureById(id) {
         : [];
       return {
         ...found,
-        source: list.source,
+        source: found.source || list.source,
         liveFeedConnected: list.liveFeedConnected,
         snapshotDate: list.snapshotDate,
         fetchedAt: list.fetchedAt,
