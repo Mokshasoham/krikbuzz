@@ -2,6 +2,7 @@ import { CheckCircle2, Info, Lock } from 'lucide-react';
 import { Suspense, lazy } from 'react';
 import { Layout } from '../components/Layout.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
+import { LiveMatchSwitcher } from '../components/LiveMatchSwitcher.jsx';
 import { ScoreboardSkeleton } from '../components/MotionPrimitives.jsx';
 import { PredictionPanel } from '../components/PredictionPanel.jsx';
 import { ScoreboardCard } from '../components/ScoreboardCard.jsx';
@@ -27,6 +28,8 @@ export default function PredictionsPage() {
             Predictions & Scoring
           </h1>
         </div>
+
+        <LiveMatchSwitcher navigateOnSwitch={false} />
 
         <ErrorBanner message={apiError} onRetry={refreshMatch} />
 

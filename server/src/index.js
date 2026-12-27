@@ -4,12 +4,14 @@ import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { env, validateRuntimeEnv } from './config/env.js';
 import { ensureAdminAccount } from './services/authService.js';
 import { processAsyncBallCommentary } from './services/chatService.js';
-import { ensureDemoMatch } from './services/matchService.js';
+import { ensureAllLiveMatches } from './services/matchService.js';
+import { LIVE_SIMULATED_MATCHES } from './config/teams.js';
 import { simulatorManager } from './services/simulatorService.js';
 import { logger } from './utils/logger.js';
 import { wsHub } from './ws/wsServer.js';
 
 let server = null;
+const startupTimers = [];
 
 async function bootstrap() {
   validateRuntimeEnv();
@@ -23,8 +25,8 @@ async function bootstrap() {
     }
   }
 
-  // Ensure demo match & atomic counter exist before clients connect
-  await ensureDemoMatch(env.demoMatchId);
+  // Ensure all live match rooms & atomic counters exist before clients connect
+  await ensureAllLiveMatches();
 
   // Wire asynchronous Gemini AI commentary hook (never blocks ball broadcast)
   simulatorManager.setCommentaryHook(processAsyncBallCommentary);
@@ -42,6 +44,7 @@ async function bootstrap() {
     nodeEnv: env.nodeEnv,
     wsPath: '/ws',
     demoMatchId: env.demoMatchId,
+    liveMatchIds: LIVE_SIMULATED_MATCHES.map((m) => m.matchId),
     simulatorIntervalMs: env.simulatorIntervalMs,
     simulatorFourDelayMs: env.simulatorFourDelayMs,
     simulatorSixDelayMs: env.simulatorSixDelayMs,
@@ -51,12 +54,27 @@ async function bootstrap() {
   });
 
   if (env.simulatorAutoStart) {
+    // Start primary demo immediately and stagger companion live matches so ticks don't collide
     await simulatorManager.start(env.demoMatchId);
+    const others = LIVE_SIMULATED_MATCHES.map((m) => m.matchId).filter(
+      (id) => id !== env.demoMatchId
+    );
+    others.forEach((id, idx) => {
+      const t = setTimeout(() => {
+        simulatorManager.start(id).catch((err) => {
+          logger.error('simulator.autostart_failed', { matchId: id, message: err.message });
+        });
+      }, (idx + 1) * 3300);
+      startupTimers.push(t);
+    });
   }
 }
 
 async function shutdown(signal) {
   logger.info('server.shutdown_started', { signal });
+  while (startupTimers.length > 0) {
+    clearTimeout(startupTimers.pop());
+  }
   simulatorManager.stopAll();
   await wsHub.close();
   if (server) {

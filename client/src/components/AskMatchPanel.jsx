@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bot, Send, ShieldCheck, ShieldOff, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
@@ -24,6 +24,11 @@ export function AskMatchPanel() {
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setHistory([]);
+    setError('');
+  }, [matchId]);
 
   const submitQuestion = async (rawQ) => {
     const q = rawQ.trim();

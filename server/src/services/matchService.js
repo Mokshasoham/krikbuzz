@@ -1,4 +1,10 @@
-import { DEMO_OVERS_PER_INNINGS, DEMO_TEAMS, DEMO_VENUE } from '../config/teams.js';
+import {
+  DEMO_OVERS_PER_INNINGS,
+  DEMO_TEAMS,
+  DEMO_VENUE,
+  LIVE_SIMULATED_MATCHES,
+  getLiveMatchConfig,
+} from '../config/teams.js';
 import { Ball } from '../models/Ball.js';
 import { Counter } from '../models/Counter.js';
 import { Match } from '../models/Match.js';
@@ -8,13 +14,14 @@ import { AppError } from '../utils/errors.js';
 export async function ensureDemoMatch(matchId = 'demo') {
   let match = await Match.findOne({ matchId });
   if (!match) {
+    const preset = getLiveMatchConfig(matchId);
     match = await Match.create({
       matchId,
-      title: `${DEMO_TEAMS.teamA.name} vs ${DEMO_TEAMS.teamB.name}`,
-      venue: DEMO_VENUE,
-      format: 'T20',
-      oversPerInnings: DEMO_OVERS_PER_INNINGS,
-      teams: DEMO_TEAMS,
+      title: preset?.title || `${DEMO_TEAMS.teamA.name} vs ${DEMO_TEAMS.teamB.name}`,
+      venue: preset?.venue || DEMO_VENUE,
+      format: preset?.format || 'T20',
+      oversPerInnings: preset?.oversPerInnings || DEMO_OVERS_PER_INNINGS,
+      teams: preset?.teams || DEMO_TEAMS,
       status: 'live',
       cycle: 1,
       innings: 1,
@@ -31,6 +38,14 @@ export async function ensureDemoMatch(matchId = 'demo') {
   );
 
   return match;
+}
+
+export async function ensureAllLiveMatches() {
+  const results = [];
+  for (const cfg of LIVE_SIMULATED_MATCHES) {
+    results.push(await ensureDemoMatch(cfg.matchId));
+  }
+  return results;
 }
 
 export async function buildMatchSnapshot(matchDoc, { includeScorecards = true } = {}) {

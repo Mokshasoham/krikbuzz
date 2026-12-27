@@ -1,6 +1,7 @@
 import { Gauge, ShieldCheck } from 'lucide-react';
 import { ChatPanel } from '../components/ChatPanel.jsx';
 import { Layout } from '../components/Layout.jsx';
+import { LiveMatchSwitcher } from '../components/LiveMatchSwitcher.jsx';
 import { ScoreboardSkeleton } from '../components/MotionPrimitives.jsx';
 import { ScoreboardCard } from '../components/ScoreboardCard.jsx';
 import { Card, ErrorBanner, SectionTitle } from '../components/UI.jsx';
@@ -21,6 +22,8 @@ export default function ChatPage() {
             Live Fan Chat
           </h1>
         </div>
+
+        <LiveMatchSwitcher navigateOnSwitch={false} />
 
         <ErrorBanner message={apiError} onRetry={refreshMatch} />
 

@@ -49,6 +49,14 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
     };
   }, []);
 
+  useEffect(() => {
+    prevSeqRef.current = null;
+    setOverlaySignal(null);
+    setFlashClass('');
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    if (overlayTimerRef.current) clearTimeout(overlayTimerRef.current);
+  }, [match?.matchId]);
+
   // Trigger animated Toy Umpire overlay on every genuinely NEW live delivery
   useEffect(() => {
     if (!latestBall || typeof latestBall.seq !== 'number') return;

@@ -1146,4 +1146,50 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     assert.equal(saved.fieldEvent, 'in_the_air');
     await Ball.deleteMany({ matchId: 'demo', cycle: 98 });
   });
+
+  it('supports multiple live matches with separate squads, WS rooms, predictions, and chat', async () => {
+    const ausNzId = 'aus-nz-3rd-test-2026';
+    const saEngId = 'sa-eng-2nd-test-2026';
+
+    const ausNzDoc = await ensureDemoMatch(ausNzId);
+    const saEngDoc = await ensureDemoMatch(saEngId);
+    assert.equal(ausNzDoc.teams.teamA.shortName, 'AUS');
+    assert.equal(ausNzDoc.teams.teamB.shortName, 'NZ');
+    assert.equal(saEngDoc.teams.teamA.shortName, 'SA');
+    assert.equal(saEngDoc.teams.teamB.shortName, 'ENG');
+
+    const matchesRes = await request.get('/api/matches');
+    assert.equal(matchesRes.status, 200);
+    const ids = matchesRes.body.matches.map((m) => m.matchId);
+    assert.ok(ids.includes('demo'));
+    assert.ok(ids.includes(ausNzId));
+    assert.ok(ids.includes(saEngId));
+
+    // Step ball on AUS vs NZ and verify WS isolation + prediction on Over 1
+    const { ws: nzWs, messages: nzMsgs } = await openWs(`/ws?matchId=${ausNzId}&since=0`);
+    const { ws: saWs, messages: saMsgs } = await openWs(`/ws?matchId=${saEngId}&since=0`);
+    await waitFor(
+      () =>
+        nzMsgs.some((m) => m.type === 'sync_complete') &&
+        saMsgs.some((m) => m.type === 'sync_complete'),
+      2500
+    );
+
+    const predRes = await request
+      .post(`/api/matches/${ausNzId}/predictions`)
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ innings: 1, over: 1, bucket: '6-10' });
+    assert.equal(predRes.status, 201);
+
+    const stepBall = await simulatorManager.step(ausNzId);
+    assert.equal(stepBall.matchId, ausNzId);
+
+    const nzGot = await waitFor(() => nzMsgs.some((m) => m.type === 'ball' && m.seq === stepBall.seq), 2000);
+    assert.equal(nzGot, true);
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(saMsgs.filter((m) => m.type === 'ball').length, 0);
+
+    nzWs.close();
+    saWs.close();
+  });
 });

@@ -11,7 +11,58 @@ import { apiRequest, getWsUrl } from '../lib/api.js';
 
 const MatchSocketContext = createContext(null);
 
-export function MatchSocketProvider({ matchId = 'demo', children }) {
+const ACTIVE_MATCH_KEY = 'krikbuzz_active_match';
+
+function readInitialMatchId(fallback = 'demo') {
+  try {
+    if (typeof window !== 'undefined') {
+      const m = window.location.pathname.match(/^\/match\/([^/]+)/);
+      if (m?.[1]) return decodeURIComponent(m[1]);
+      const saved = sessionStorage.getItem(ACTIVE_MATCH_KEY);
+      if (saved) return saved;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return fallback;
+}
+
+export function MatchSocketProvider({ matchId: initialMatchId = 'demo', children }) {
+  const [activeMatchId, setActiveMatchIdState] = useState(() => readInitialMatchId(initialMatchId));
+  const [liveMatches, setLiveMatches] = useState([]);
+  const matchId = activeMatchId;
+
+  const setActiveMatchId = useCallback((nextId) => {
+    const clean = String(nextId || '').trim();
+    if (!clean) return;
+    setActiveMatchIdState((prev) => {
+      if (prev === clean) return prev;
+      try {
+        sessionStorage.setItem(ACTIVE_MATCH_KEY, clean);
+      } catch {
+        // ignore storage errors
+      }
+      return clean;
+    });
+  }, []);
+
+  const refreshLiveMatches = useCallback(async () => {
+    try {
+      const data = await apiRequest('/api/matches');
+      if (Array.isArray(data?.matches)) {
+        setLiveMatches(data.matches);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshLiveMatches();
+    const id = setInterval(refreshLiveMatches, 15_000);
+    return () => clearInterval(id);
+  }, [refreshLiveMatches]);
+
   const [match, setMatch] = useState(null);
   const [balls, setBalls] = useState([]); // ascending by seq
   const [leaderboard, setLeaderboard] = useState([]);
@@ -465,6 +516,14 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
     hydrateAttemptRef.current = 0;
     isSyncingRef.current = false;
     replayBufferRef.current = [];
+    setMatch(null);
+    setBalls([]);
+    setLeaderboard([]);
+    setMessages([]);
+    setLastSeq(0);
+    setReplayedCount(0);
+    setLastOverScoredToast(null);
+    setApiError('');
     setInitialLoading(true);
 
     hydrateMatch();
@@ -522,6 +581,9 @@ export function MatchSocketProvider({ matchId = 'demo', children }) {
     <MatchSocketContext.Provider
       value={{
         matchId,
+        setActiveMatchId,
+        liveMatches,
+        refreshLiveMatches,
         match,
         balls,
         currentCycleBalls,

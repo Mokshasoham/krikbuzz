@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { BarChart2, ListChecks, Radio, Users } from 'lucide-react';
-import { Suspense, lazy, useState } from 'react';
+import { BarChart2, FileText, ListChecks, Radio, Users } from 'lucide-react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { BallFeed } from '../components/BallFeed.jsx';
 import { ChatPanel } from '../components/ChatPanel.jsx';
 import { Layout } from '../components/Layout.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
+import { LiveMatchSwitcher } from '../components/LiveMatchSwitcher.jsx';
 import {
   BROADCAST_EASE,
   FeedSkeleton,
@@ -189,13 +191,46 @@ const CENTER_TABS = [
 ];
 
 export default function LiveMatchPage() {
-  const { match, currentCycleBalls, initialLoading, apiError, lastScoreFlashAt, refreshMatch } =
-    useMatchSocket();
+  const { id: routeMatchId } = useParams();
+  const {
+    matchId,
+    setActiveMatchId,
+    match,
+    currentCycleBalls,
+    initialLoading,
+    apiError,
+    lastScoreFlashAt,
+    refreshMatch,
+  } = useMatchSocket();
   const [centerTab, setCenterTab] = useState('commentary');
+
+  useEffect(() => {
+    if (routeMatchId && routeMatchId !== matchId) {
+      setActiveMatchId(routeMatchId);
+    }
+  }, [routeMatchId, matchId, setActiveMatchId]);
+
+  const isRealTestRoom =
+    matchId === 'aus-nz-3rd-test-2026' || matchId === 'sa-eng-2nd-test-2026';
 
   return (
     <Layout>
       <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <LiveMatchSwitcher />
+          </div>
+          {isRealTestRoom && (
+            <Link
+              to={`/fixture/${encodeURIComponent(matchId)}`}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#384358] bg-[#242F49] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#FFA586] transition hover:border-[#FFA586]/50 hover:text-white"
+            >
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+              Day 1 Real Snapshot
+            </Link>
+          )}
+        </div>
+
         <ErrorBanner message={apiError} onRetry={refreshMatch} />
 
         {initialLoading && !match ? (

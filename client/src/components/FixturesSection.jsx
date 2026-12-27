@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, CalendarClock, CheckCircle2, Clock, MapPin, Radio } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 import { apiRequest } from '../lib/api.js';
 import { BROADCAST_EASE, SPRING_SNAPPY } from './MotionPrimitives.jsx';
 import { TeamLogo } from './TeamLogo.jsx';
@@ -39,14 +40,25 @@ function formatCountdown(isoString, nowMs) {
   return `In ${Math.max(1, mins)}m`;
 }
 
-function FixtureCard({ fixture, nowMs }) {
+function FixtureCard({ fixture, nowMs, liveRoom = null }) {
   const isLive = fixture.status === 'live';
   const isUpcoming = fixture.status === 'upcoming';
   const localTime = formatMatchDateTime(fixture.startTime);
   const countdown = isUpcoming ? formatCountdown(fixture.startTime, nowMs) : null;
+  const hasLiveRoom = Boolean(liveRoom);
+  const primaryTo = hasLiveRoom
+    ? `/match/${encodeURIComponent(fixture.id)}`
+    : `/fixture/${encodeURIComponent(fixture.id)}`;
 
   const scoresByTeam = {};
-  if (Array.isArray(fixture.inningsScores)) {
+  if (hasLiveRoom && liveRoom.scoreboard) {
+    const sb = liveRoom.scoreboard;
+    scoresByTeam[sb.battingShortName] = [`${sb.runs}/${sb.wickets} (${sb.overs})`];
+    if (liveRoom.innings === 2 && liveRoom.inningsSummary?.[1]) {
+      const i1 = liveRoom.inningsSummary[1];
+      scoresByTeam[i1.battingShortName] = [`${i1.runs}/${i1.wickets} (${i1.overs})`];
+    }
+  } else if (Array.isArray(fixture.inningsScores)) {
     for (const inn of fixture.inningsScores) {
       if (!inn?.teamShortName) continue;
       if (!scoresByTeam[inn.teamShortName]) scoresByTeam[inn.teamShortName] = [];
@@ -58,7 +70,7 @@ function FixtureCard({ fixture, nowMs }) {
 
   return (
     <Link
-      to={`/fixture/${encodeURIComponent(fixture.id)}`}
+      to={primaryTo}
       className="group block min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[#FFA586]"
     >
       <motion.div
@@ -172,12 +184,28 @@ function FixtureCard({ fixture, nowMs }) {
 
             <div className="flex items-center justify-between gap-2 pt-0.5">
               <p className="truncate text-[11px] leading-snug text-[#FFA586]/90">
-                {fixture.statusNote || (isUpcoming ? 'Match preview & timings' : 'Full scorecard')}
+                {hasLiveRoom
+                  ? 'Live predictions, chat, umpire calls & AI'
+                  : fixture.statusNote || (isUpcoming ? 'Match preview & timings' : 'Full scorecard')}
               </p>
-              <span className="shrink-0 font-mono text-[10px] font-semibold text-slate-400 transition-colors group-hover:text-white">
-                {fixture.hasScorecard || isLive ? 'Scorecard →' : 'Details →'}
+              <span className="shrink-0 font-mono text-[10px] font-semibold text-slate-300 transition-colors group-hover:text-white">
+                {hasLiveRoom
+                  ? 'Watch Live →'
+                  : fixture.hasScorecard || isLive
+                  ? 'Scorecard →'
+                  : 'Details →'}
               </span>
             </div>
+            {hasLiveRoom && (
+              <div className="flex items-center justify-between gap-2 pt-1 text-[10px]">
+                <span className="rounded-full border border-[#FFA586]/30 bg-[#541A2E]/60 px-2 py-0.5 font-mono font-semibold text-[#FFA586] uppercase">
+                  Simulated Live View
+                </span>
+                <span className="truncate text-slate-400">
+                  Real Snapshot: {fixture.scoreSummary || 'Day 1'}
+                </span>
+              </div>
+            )}
           </div>
         </Card>
       </motion.div>
@@ -186,6 +214,7 @@ function FixtureCard({ fixture, nowMs }) {
 }
 
 export function FixturesSection({ demoMatches = [], currentDemoMatch = null }) {
+  const { liveMatches } = useMatchSocket();
   const [fixtures, setFixtures] = useState({
     live: [],
     upcoming: [],
@@ -228,6 +257,14 @@ export function FixturesSection({ demoMatches = [], currentDemoMatch = null }) {
       clearInterval(tick);
     };
   }, []);
+
+  const liveRoomById = useMemo(() => {
+    const map = {};
+    for (const m of liveMatches || []) {
+      if (m?.matchId) map[m.matchId] = m;
+    }
+    return map;
+  }, [liveMatches]);
 
   const demoCompleted = useMemo(
     () => demoMatches.filter((m) => m.status === 'completed'),
@@ -358,7 +395,12 @@ export function FixturesSection({ demoMatches = [], currentDemoMatch = null }) {
               fixtures.live.length > 0 ? (
                 <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                   {fixtures.live.map((fx) => (
-                    <FixtureCard key={fx.id} fixture={fx} nowMs={nowMs} />
+                    <FixtureCard
+                      key={fx.id}
+                      fixture={fx}
+                      nowMs={nowMs}
+                      liveRoom={liveRoomById[fx.id] || null}
+                    />
                   ))}
                 </div>
               ) : (

@@ -1,6 +1,7 @@
 import { Crown, Trophy } from 'lucide-react';
 import { Layout } from '../components/Layout.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
+import { LiveMatchSwitcher } from '../components/LiveMatchSwitcher.jsx';
 import { FeedSkeleton } from '../components/MotionPrimitives.jsx';
 import { Card, ErrorBanner, SectionTitle } from '../components/UI.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
@@ -23,6 +24,8 @@ export default function LeaderboardPage() {
             {match?.title || 'India vs Australia'} • Real-time updates after every completed over.
           </p>
         </div>
+
+        <LiveMatchSwitcher navigateOnSwitch={false} />
 
         <ErrorBanner message={apiError} onRetry={refreshMatch} />
 

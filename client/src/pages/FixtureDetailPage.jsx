@@ -21,6 +21,7 @@ import {
 } from '../components/MotionPrimitives.jsx';
 import { TeamLogo } from '../components/TeamLogo.jsx';
 import { Card, EmptyState, ErrorBanner } from '../components/UI.jsx';
+import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 import { apiRequest } from '../lib/api.js';
 
 function formatMatchDateTime(isoString) {
@@ -60,6 +61,7 @@ function fmtCell(val) {
 
 export default function FixtureDetailPage() {
   const { id } = useParams();
+  const { liveMatches } = useMatchSocket();
   const [fixture, setFixture] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -359,11 +361,21 @@ export default function FixtureDetailPage() {
               </div>
 
               <Link
-                to="/live"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#384358] bg-[#242F49] px-3.5 py-1.5 text-xs font-semibold text-[#FFA586] transition hover:border-[#FFA586]/50"
+                to={
+                  liveMatches.some((m) => m.matchId === fixture.id)
+                    ? `/match/${encodeURIComponent(fixture.id)}`
+                    : '/live'
+                }
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  liveMatches.some((m) => m.matchId === fixture.id)
+                    ? 'bg-[#B51A2B] text-white hover:bg-[#991524]'
+                    : 'border border-[#384358] bg-[#242F49] text-[#FFA586] hover:border-[#FFA586]/50'
+                }`}
               >
                 <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-                Open Ball-by-Ball Live Match
+                {liveMatches.some((m) => m.matchId === fixture.id)
+                  ? 'Watch Live & Predict'
+                  : 'Open Ball-by-Ball Live Match'}
               </Link>
             </div>
 

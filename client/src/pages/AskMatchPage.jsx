@@ -1,6 +1,7 @@
 import { Database } from 'lucide-react';
 import { AskMatchPanel } from '../components/AskMatchPanel.jsx';
 import { Layout } from '../components/Layout.jsx';
+import { LiveMatchSwitcher } from '../components/LiveMatchSwitcher.jsx';
 import { ScoreboardSkeleton } from '../components/MotionPrimitives.jsx';
 import { ScoreboardCard } from '../components/ScoreboardCard.jsx';
 import { Card, ErrorBanner, SectionTitle } from '../components/UI.jsx';
@@ -21,6 +22,8 @@ export default function AskMatchPage() {
             Ask the Match
           </h1>
         </div>
+
+        <LiveMatchSwitcher navigateOnSwitch={false} />
 
         <ErrorBanner message={apiError} onRetry={refreshMatch} />
 
