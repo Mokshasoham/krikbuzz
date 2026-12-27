@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ChatPanel } from '../components/ChatPanel.jsx';
+import { FixturePredictionPanel } from '../components/FixturePredictionPanel.jsx';
 import { Layout } from '../components/Layout.jsx';
 import {
   BROADCAST_EASE,
@@ -121,15 +123,17 @@ export default function FixtureDetailPage() {
           </Card>
         ) : (
           <>
-            {/* Broadcast-Style Scoreboard Card (same visual layout & Toy Umpire dock as simulated match) */}
-            <RealMatchCard
-              fixture={fixture}
-              selectedInnings={selectedInnings}
-              otherInnings={otherInnings}
-            />
+            {/* Broadcast Layout matching LiveMatchPage (Scoreboard + Scorecard on left, Predictions + Chat on right) */}
+            <div className="grid gap-5 xl:grid-cols-12">
+              <div className="min-w-0 space-y-5 xl:col-span-8">
+                <RealMatchCard
+                  fixture={fixture}
+                  selectedInnings={selectedInnings}
+                  otherInnings={otherInnings}
+                />
 
-            {/* Tabs: Scorecard vs Highlights & Match Info */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+                {/* Tabs: Scorecard vs Highlights & Match Info */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
               <div
                 role="tablist"
                 aria-label="Match detail sections"
@@ -490,6 +494,16 @@ export default function FixtureDetailPage() {
                 </motion.div>
               )}
             </AnimatePresence>
+              </div>
+
+              <div className="min-w-0 space-y-5 xl:col-span-4">
+                <FixturePredictionPanel fixture={fixture} />
+                <ChatPanel
+                  roomMatchId={fixture.id}
+                  title={`${fixture.teamA?.shortName} vs ${fixture.teamB?.shortName} Chat`}
+                />
+              </div>
+            </div>
           </>
         )}
       </div>

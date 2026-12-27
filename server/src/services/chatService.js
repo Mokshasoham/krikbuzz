@@ -5,7 +5,15 @@ import { Match } from '../models/Match.js';
 import { AppError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { wsHub } from '../ws/wsServer.js';
+import { getCricketFixtureById } from './fixtureService.js';
 import { generateBallCommentary, moderateChatText } from './geminiService.js';
+
+async function ensureChatRoomExists(matchId) {
+  const inMatches = await Match.exists({ matchId });
+  if (inMatches) return true;
+  const fixture = await getCricketFixtureById(matchId);
+  return Boolean(fixture);
+}
 
 export const ALLOWED_REACTIONS = ['🔥', '👏', '🏏', '😮', '😂', '❤️'];
 
@@ -25,7 +33,7 @@ function serializeReactions(reactions) {
 }
 
 export async function getRecentChatMessages(matchId, limit = 50) {
-  const exists = await Match.exists({ matchId });
+  const exists = await ensureChatRoomExists(matchId);
   if (!exists) {
     throw new AppError(`Match '${matchId}' not found`, 404, 'MATCH_NOT_FOUND');
   }
@@ -49,7 +57,7 @@ export async function getRecentChatMessages(matchId, limit = 50) {
 }
 
 export async function postChatMessage({ matchId, user, text }) {
-  const exists = await Match.exists({ matchId });
+  const exists = await ensureChatRoomExists(matchId);
   if (!exists) {
     throw new AppError(`Match '${matchId}' not found`, 404, 'MATCH_NOT_FOUND');
   }

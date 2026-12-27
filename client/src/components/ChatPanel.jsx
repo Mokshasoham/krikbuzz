@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMatchSocket } from '../context/MatchSocketContext.jsx';
-import { apiRequest } from '../lib/api.js';
+import { apiRequest, getWsUrl } from '../lib/api.js';
 import { formatClockTime } from '../lib/format.js';
 import { BROADCAST_EASE, SPRING_SNAPPY } from './MotionPrimitives.jsx';
 import { Card, EmptyState, SectionTitle } from './UI.jsx';
@@ -17,9 +17,81 @@ const COMPOSER_EMOJIS = [
   '4️⃣', '6️⃣', '🎯', '👀', '🤩', '😎',
 ];
 
-export function ChatPanel({ tall = false }) {
+export function ChatPanel({ tall = false, roomMatchId = null, title = 'Live Fan Chat' }) {
   const { isAuthenticated, user } = useAuth();
-  const { messages, matchId } = useMatchSocket();
+  const { messages: ctxMessages, matchId: ctxMatchId } = useMatchSocket();
+  const isCustomRoom = Boolean(roomMatchId);
+  const matchId = roomMatchId || ctxMatchId;
+
+  const [roomMessages, setRoomMessages] = useState([]);
+  const messages = isCustomRoom ? roomMessages : ctxMessages;
+
+  // Dedicated isolated chat + emoji-reaction stream for real fixture rooms
+  useEffect(() => {
+    if (!isCustomRoom || !roomMatchId) return undefined;
+    let active = true;
+    let ws = null;
+    let reconnectTimer = null;
+
+    setRoomMessages([]);
+    apiRequest(`/api/matches/${encodeURIComponent(roomMatchId)}/chat?limit=60`)
+      .then((data) => {
+        if (active && Array.isArray(data?.messages)) {
+          setRoomMessages(data.messages);
+        }
+      })
+      .catch(() => {
+        // Non-fatal
+      });
+
+    const connect = () => {
+      if (!active) return;
+      try {
+        ws = new WebSocket(getWsUrl(roomMatchId, 0));
+        ws.onmessage = (event) => {
+          let payload;
+          try {
+            payload = JSON.parse(event.data);
+          } catch {
+            return;
+          }
+          if (payload.type === 'chat' && payload.message?.id) {
+            setRoomMessages((prev) => {
+              if (prev.some((m) => m.id === payload.message.id)) return prev;
+              const next = [...prev, payload.message];
+              return next.length > 100 ? next.slice(next.length - 100) : next;
+            });
+          } else if (payload.type === 'chat_reaction' && Array.isArray(payload.reactions)) {
+            setRoomMessages((prev) =>
+              prev.map((m) =>
+                m.id === payload.messageId ? { ...m, reactions: payload.reactions } : m
+              )
+            );
+          } else if (payload.type === 'chat_deleted') {
+            setRoomMessages((prev) => prev.filter((m) => m.id !== payload.messageId));
+          }
+        };
+        ws.onclose = () => {
+          if (active) {
+            reconnectTimer = setTimeout(connect, 3000);
+          }
+        };
+      } catch {
+        // Non-fatal
+      }
+    };
+    connect();
+
+    return () => {
+      active = false;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (ws) {
+        ws.onclose = null;
+        ws.close();
+      }
+    };
+  }, [isCustomRoom, roomMatchId]);
+
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
@@ -123,7 +195,7 @@ export function ChatPanel({ tall = false }) {
         <SectionTitle
           icon={MessageSquare}
           tone="steel"
-          title="Live Fan Chat"
+          title={title}
           subtitle="Moderated • Up to 5 messages / 10s"
           action={
             messages.length > 0 ? (

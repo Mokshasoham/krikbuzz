@@ -954,9 +954,9 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     const indSl = await request.get('/api/fixtures/ind-sl-3rd-t20i-2026');
     assert.equal(indSl.status, 200);
     assert.equal(indSl.body.fixture.id, 'ind-sl-3rd-t20i-2026');
-    assert.equal(indSl.body.fixture.details.innings[0].runs, 147);
-    assert.equal(indSl.body.fixture.details.innings[0].wickets, 3);
-    assert.equal(indSl.body.fixture.details.innings[0].overs, '10.5');
+    assert.equal(indSl.body.fixture.details.innings[0].runs, 259);
+    assert.equal(indSl.body.fixture.details.innings[0].wickets, 6);
+    assert.equal(indSl.body.fixture.details.innings[0].overs, '20.0');
 
     const res = await request.get('/api/fixtures/aus-nz-3rd-test-2026');
     assert.equal(res.status, 200);
@@ -1178,5 +1178,69 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     assert.equal(await Match.exists({ matchId: 'ind-sl-3rd-t20i-2026' }), null);
     assert.equal(await Match.exists({ matchId: 'aus-nz-3rd-test-2026' }), null);
     assert.equal(await Match.exists({ matchId: 'sa-eng-2nd-test-2026' }), null);
+  });
+
+  it('provides isolated per-fixture winner predictions and chat rooms with emojis for real matches', async () => {
+    chatRateLimiter.reset();
+    const indSlId = 'ind-sl-3rd-t20i-2026';
+    const ausNzId = 'aus-nz-3rd-test-2026';
+
+    // 1. Winner prediction on IND vs SL (no draw allowed on T20I)
+    const badDraw = await request
+      .post(`/api/fixtures/${indSlId}/predictions`)
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ pick: 'draw' });
+    assert.equal(badDraw.status, 400);
+
+    const pickRes = await request
+      .post(`/api/fixtures/${indSlId}/predictions`)
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ pick: 'teamA' });
+    assert.equal(pickRes.status, 201);
+    assert.equal(pickRes.body.myPick, 'teamA');
+    assert.equal(pickRes.body.totals.teamA, 1);
+    assert.equal(pickRes.body.percentages.teamA, 100);
+
+    // Duplicate pick rejected with 409
+    const dupRes = await request
+      .post(`/api/fixtures/${indSlId}/predictions`)
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ pick: 'teamB' });
+    assert.equal(dupRes.status, 409);
+
+    // Separate fixture AUS vs NZ allows draw and starts with 0 picks (strict isolation)
+    const ausSummary = await request
+      .get(`/api/fixtures/${ausNzId}/predictions`)
+      .set('Authorization', `Bearer ${fanToken}`);
+    assert.equal(ausSummary.status, 200);
+    assert.equal(ausSummary.body.allowDraw, true);
+    assert.equal(ausSummary.body.totals.total, 0);
+    assert.equal(ausSummary.body.myPick, null);
+
+    // 2. Real fixture chat room + emoji reaction strictly isolated from AUS vs NZ and demo
+    const chatRes = await request
+      .post(`/api/matches/${indSlId}/chat`)
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ text: '259/6 is massive! 🔥' });
+    assert.equal(chatRes.status, 201);
+    const msgId = chatRes.body.message.id;
+
+    const reactRes = await request
+      .post(`/api/matches/${indSlId}/chat/${msgId}/react`)
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ emoji: '🔥' });
+    assert.equal(reactRes.status, 200);
+    assert.equal(reactRes.body.reactions[0].count, 1);
+
+    const ausChat = await request.get(`/api/matches/${ausNzId}/chat?limit=20`);
+    assert.equal(ausChat.status, 200);
+    assert.equal(ausChat.body.messages.length, 0);
+
+    // Completed match rejects new winner predictions with 409
+    const closedRes = await request
+      .post('/api/fixtures/bbl-thu-ren-2026/predictions')
+      .set('Authorization', `Bearer ${fanToken}`)
+      .send({ pick: 'teamA' });
+    assert.equal(closedRes.status, 409);
   });
 });
