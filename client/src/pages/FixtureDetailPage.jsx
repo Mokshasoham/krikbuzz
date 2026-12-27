@@ -2,16 +2,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   CalendarClock,
-  CheckCircle2,
-  Clock,
   Info,
   ListChecks,
-  MapPin,
   Radio,
   Sparkles,
   Trophy,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Layout } from '../components/Layout.jsx';
 import {
@@ -19,6 +16,7 @@ import {
   SPRING_SNAPPY,
   ScoreboardSkeleton,
 } from '../components/MotionPrimitives.jsx';
+import { RealMatchCard } from '../components/RealMatchCard.jsx';
 import { TeamLogo } from '../components/TeamLogo.jsx';
 import { Card, EmptyState, ErrorBanner } from '../components/UI.jsx';
 import { apiRequest } from '../lib/api.js';
@@ -41,18 +39,6 @@ function formatMatchDateTime(isoString) {
   }
 }
 
-function getCountdownParts(isoString, nowMs) {
-  if (!isoString) return null;
-  const target = new Date(isoString).getTime();
-  if (Number.isNaN(target)) return null;
-  const diff = Math.max(0, target - nowMs);
-  const days = Math.floor(diff / 86_400_000);
-  const hours = Math.floor((diff % 86_400_000) / 3_600_000);
-  const mins = Math.floor((diff % 3_600_000) / 60_000);
-  const secs = Math.floor((diff % 60_000) / 1000);
-  return { days, hours, mins, secs, started: diff <= 0 };
-}
-
 function fmtCell(val) {
   if (val === null || val === undefined || val === '') return '—';
   return val;
@@ -65,7 +51,6 @@ export default function FixtureDetailPage() {
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('scorecard'); // scorecard | info
   const [activeInningsIdx, setActiveInningsIdx] = useState(0);
-  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadFixture = async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
@@ -87,41 +72,19 @@ export default function FixtureDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // Live poll only when external live feed is active; tick countdown smoothly every second for upcoming
+  // Auto-refresh live matches every 30s so live CricketData feeds update seamlessly
   useEffect(() => {
-    if (!fixture) return undefined;
-    if (fixture.status === 'upcoming') {
-      const idTick = setInterval(() => setNowMs(Date.now()), 1000);
-      return () => clearInterval(idTick);
-    }
-    if (fixture.status === 'live') {
-      const poll = setInterval(() => loadFixture(false), 30_000);
-      return () => clearInterval(poll);
-    }
-    return undefined;
+    if (!fixture || fixture.status !== 'live') return undefined;
+    const poll = setInterval(() => loadFixture(false), 30_000);
+    return () => clearInterval(poll);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fixture?.id, fixture?.status, fixture?.source]);
+  }, [fixture?.id, fixture?.status]);
 
   const inningsList = fixture?.details?.innings || [];
   const selectedInnings = inningsList[activeInningsIdx] || inningsList[0] || null;
-  const countdown = useMemo(
-    () =>
-      fixture?.status === 'upcoming' ? getCountdownParts(fixture.startTime, nowMs) : null,
-    [fixture?.status, fixture?.startTime, nowMs]
+  const otherInnings = inningsList.filter(
+    (_, idx) => idx !== (inningsList[activeInningsIdx] ? activeInningsIdx : 0)
   );
-
-  // Map latest innings score to each team for the broadcast hero row
-  const teamScoreMap = useMemo(() => {
-    const map = {};
-    for (const inn of inningsList) {
-      if (!inn?.teamShortName) continue;
-      if (!map[inn.teamShortName]) map[inn.teamShortName] = [];
-      map[inn.teamShortName].push(`${inn.runs}/${inn.wickets}${inn.overs ? ` (${inn.overs})` : ''}`);
-    }
-    return map;
-  }, [inningsList]);
-
-  const isLive = fixture?.status === 'live';
   const isUpcoming = fixture?.status === 'upcoming';
   const localStart = formatMatchDateTime(fixture?.startTime);
 
@@ -158,168 +121,12 @@ export default function FixtureDetailPage() {
           </Card>
         ) : (
           <>
-            {/* Broadcast-Style Match Scoreboard Hero */}
-            <section
-              aria-label="Fixture scoreboard"
-              className={`surface-card relative overflow-hidden rounded-xl border ${
-                isLive ? 'border-[#B51A2B]/60' : 'border-[#384358]'
-              }`}
-            >
-              <div
-                aria-hidden="true"
-                className="h-[3px] w-full bg-gradient-to-r from-[#B51A2B] via-[#FFA586] to-[#384358]"
-              />
-
-              <div className="p-5 sm:p-6">
-                {/* Meta Row */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {isLive ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B51A2B] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.1em] text-white uppercase">
-                        <span className="h-1.5 w-1.5 rounded-full bg-white live-dot" />
-                        In Progress
-                      </span>
-                    ) : isUpcoming ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFA586]/40 bg-[#541A2E]/70 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.1em] text-[#FFA586] uppercase">
-                        <CalendarClock className="h-3 w-3" aria-hidden="true" />
-                        Upcoming
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#384358] bg-[#384358]/60 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.1em] text-slate-200 uppercase">
-                        <CheckCircle2 className="h-3 w-3 text-[#FFA586]" aria-hidden="true" />
-                        Completed
-                      </span>
-                    )}
-                    <span className="rounded-full border border-[#384358] bg-[#1B2438] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-300 uppercase">
-                      {fixture.format}
-                    </span>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      {fixture.subtitle}
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-medium text-slate-400">
-                    {fixture.series}
-                  </span>
-                </div>
-
-                {/* Teams & Scoreboard */}
-                <div className="mt-6 grid gap-5 lg:grid-cols-12 lg:items-center">
-                  <div className="space-y-4 lg:col-span-7">
-                    {[fixture.teamA, fixture.teamB].map((team) => {
-                      const scores = teamScoreMap[team?.shortName] || [];
-                      return (
-                        <div
-                          key={team?.shortName || team?.name}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#384358]/80 bg-[#1B2438] px-4 py-3"
-                        >
-                          <div className="flex min-w-0 items-center gap-3.5">
-                            <TeamLogo code={team?.shortName} name={team?.name} size="lg" />
-                            <div className="min-w-0">
-                              <h2 className="font-display truncate text-lg font-bold text-white sm:text-xl">
-                                {team?.name}
-                              </h2>
-                              <p className="font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                                {team?.shortName}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="shrink-0 text-right">
-                            {scores.length > 0 ? (
-                              <p className="font-score text-3xl leading-none font-extrabold text-white tabular-nums sm:text-4xl">
-                                {scores.join(' & ')}
-                              </p>
-                            ) : (
-                              <span className="font-mono text-xs text-slate-500">
-                                {isUpcoming ? 'Scheduled' : 'Yet to bat'}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Right Side: Live Status / Countdown Box */}
-                  <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#384358] bg-[#1B2438] p-4 lg:col-span-5">
-                    {isUpcoming && countdown && !countdown.started ? (
-                      <div>
-                        <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#FFA586] uppercase">
-                          Starts In
-                        </p>
-                        <div className="mt-2.5 grid grid-cols-4 gap-2 text-center">
-                          {[
-                            { label: 'Days', value: countdown.days },
-                            { label: 'Hrs', value: countdown.hours },
-                            { label: 'Min', value: countdown.mins },
-                            { label: 'Sec', value: countdown.secs },
-                          ].map((unit) => (
-                            <div
-                              key={unit.label}
-                              className="rounded-lg border border-[#384358] bg-[#242F49] py-2"
-                            >
-                              <p className="font-score text-2xl leading-none font-extrabold text-white tabular-nums sm:text-3xl">
-                                {String(unit.value).padStart(2, '0')}
-                              </p>
-                              <p className="mt-1 font-mono text-[9px] text-slate-400 uppercase">
-                                {unit.label}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ) : (
-                      <div>
-                        <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#FFA586] uppercase">
-                          Match Status
-                        </p>
-                        <p className="mt-1.5 text-sm font-semibold leading-snug text-white">
-                          {fixture.details?.sessionNote || fixture.statusNote || 'In progress'}
-                        </p>
-                        {fixture.details?.toss && (
-                          <p className="mt-2 text-xs text-slate-400">
-                            <span className="font-semibold text-slate-300">Toss:</span>{' '}
-                            {fixture.details.toss}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="space-y-1.5 border-t border-[#384358] pt-3 text-xs text-slate-300">
-                      <div className="flex items-start gap-2">
-                        <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FFA586]" aria-hidden="true" />
-                        <span>
-                          <span className="font-medium text-white">
-                            {localStart || fixture.dateLabel || 'Time TBD'}
-                          </span>
-                          {fixture.dailyStartIst && (
-                            <span className="block font-mono text-[10px] text-slate-400">
-                              {fixture.dateLabel} • {fixture.dailyStartIst}
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                      <div className="flex items-start gap-2 text-slate-400">
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
-                        <span>{fixture.venue}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Status Strip */}
-                {(fixture.statusNote || fixture.details?.seriesNote) && (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FFA586]/30 bg-[#541A2E]/50 px-3.5 py-2 text-xs text-[#FFA586]">
-                    <span className="font-medium">{fixture.statusNote}</span>
-                    {fixture.details?.seriesNote && (
-                      <span className="font-mono text-[10px] text-slate-200">
-                        {fixture.details.seriesNote}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </section>
+            {/* Broadcast-Style Scoreboard Card (same visual layout & Toy Umpire dock as simulated match) */}
+            <RealMatchCard
+              fixture={fixture}
+              selectedInnings={selectedInnings}
+              otherInnings={otherInnings}
+            />
 
             {/* Tabs: Scorecard vs Highlights & Match Info */}
             <div className="flex flex-wrap items-center justify-between gap-3">
