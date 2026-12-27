@@ -19,6 +19,7 @@ export function serializeBallMessage(ball) {
     isLegal: ball.isLegal ?? true,
     wicket: ball.wicket,
     wicketType: ball.wicketType ?? null,
+    fieldEvent: ball.fieldEvent ?? null,
     batter: ball.batter,
     nonStriker: ball.nonStriker,
     bowler: ball.bowler,

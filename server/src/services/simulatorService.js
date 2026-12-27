@@ -58,21 +58,28 @@ function generateDeliveryOutcome({ legalBallsInMatch, wickets, isChasing, requir
     { type: 'stumped', weight: 6 },
   ];
 
+  let outcome;
   switch (pick.type) {
     case 'dot':
-      return { runs: 0, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      outcome = { runs: 0, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      break;
     case 'single':
-      return { runs: 1, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      outcome = { runs: 1, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      break;
     case 'double':
-      return { runs: 2, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      outcome = { runs: 2, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      break;
     case 'triple':
-      return { runs: 3, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      outcome = { runs: 3, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      break;
     case 'four':
-      return { runs: 4, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      outcome = { runs: 4, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      break;
     case 'six':
-      return { runs: 6, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      outcome = { runs: 6, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      break;
     case 'wicket':
-      return {
+      outcome = {
         runs: 0,
         extras: 0,
         extraType: null,
@@ -80,9 +87,10 @@ function generateDeliveryOutcome({ legalBallsInMatch, wickets, isChasing, requir
         wicket: true,
         wicketType: weightedPick(wicketTypes).type,
       };
+      break;
     case 'wide': {
       const bonus = Math.random() < 0.12 ? 1 : 0;
-      return {
+      outcome = {
         runs: 0,
         extras: 1 + bonus,
         extraType: 'wide',
@@ -90,6 +98,7 @@ function generateDeliveryOutcome({ legalBallsInMatch, wickets, isChasing, requir
         wicket: false,
         wicketType: null,
       };
+      break;
     }
     case 'no-ball': {
       const batRuns = weightedPick([
@@ -99,7 +108,7 @@ function generateDeliveryOutcome({ legalBallsInMatch, wickets, isChasing, requir
         { val: 4, weight: 15 },
         { val: 6, weight: 7 },
       ]).val;
-      return {
+      outcome = {
         runs: batRuns,
         extras: 1,
         extraType: 'no-ball',
@@ -107,10 +116,11 @@ function generateDeliveryOutcome({ legalBallsInMatch, wickets, isChasing, requir
         wicket: false,
         wicketType: null,
       };
+      break;
     }
     case 'bye': {
       const byeRuns = Math.random() < 0.25 ? 2 : 1;
-      return {
+      outcome = {
         runs: 0,
         extras: byeRuns,
         extraType: 'bye',
@@ -118,10 +128,11 @@ function generateDeliveryOutcome({ legalBallsInMatch, wickets, isChasing, requir
         wicket: false,
         wicketType: null,
       };
+      break;
     }
     case 'leg-bye': {
       const lbRuns = Math.random() < 0.2 ? 4 : 1;
-      return {
+      outcome = {
         runs: 0,
         extras: lbRuns,
         extraType: 'leg-bye',
@@ -129,10 +140,31 @@ function generateDeliveryOutcome({ legalBallsInMatch, wickets, isChasing, requir
         wicket: false,
         wicketType: null,
       };
+      break;
     }
     default:
-      return { runs: 0, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      outcome = { runs: 0, extras: 0, extraType: null, isLegal: true, wicket: false, wicketType: null };
+      break;
   }
+
+  // Assign authentic aerial/catching field events persisted with the ball
+  let fieldEvent = null;
+  if (outcome.wicket && outcome.wicketType === 'caught') {
+    fieldEvent = 'catch';
+  } else if (!outcome.wicket && (outcome.extraType === null || outcome.extraType === 'no-ball')) {
+    const r = Math.random();
+    if (outcome.runs === 6) {
+      if (r < 0.35) fieldEvent = 'in_the_air';
+    } else if (outcome.runs === 4) {
+      if (r < 0.2) fieldEvent = 'in_the_air';
+    } else if (r < 0.08) {
+      fieldEvent = 'catch_drop';
+    } else if (r < 0.22) {
+      fieldEvent = 'in_the_air';
+    }
+  }
+
+  return { ...outcome, fieldEvent };
 }
 
 export function getDefaultTiming() {
@@ -818,6 +850,7 @@ class MatchSimulatorManager {
       isLegal: outcome.isLegal,
       wicket: outcome.wicket,
       wicketType: outcome.wicketType,
+      fieldEvent: outcome.fieldEvent ?? null,
       batter,
       nonStriker,
       bowler,

@@ -75,15 +75,13 @@ export function ScoreboardCard({ match, lastScoreFlashAt = 0, balls, pacing: pac
     if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
     flashTimerRef.current = setTimeout(() => setFlashClass(''), 1200);
 
-    // Inline UmpireDockBar animates every delivery; floating overlay pops on highlight calls
-    if (signal.isMajor) {
-      setOverlaySignal(signal);
-      if (overlayTimerRef.current) clearTimeout(overlayTimerRef.current);
-      overlayTimerRef.current = setTimeout(
-        () => setOverlaySignal(null),
-        signal.durationMs || 2800
-      );
-    }
+    // Animate BOTH inline UmpireDockBar and the UmpireEventOverlay callout on every delivery
+    setOverlaySignal(signal);
+    if (overlayTimerRef.current) clearTimeout(overlayTimerRef.current);
+    overlayTimerRef.current = setTimeout(
+      () => setOverlaySignal(null),
+      signal.durationMs || 2600
+    );
   }, [latestBall]);
 
   useEffect(() => {

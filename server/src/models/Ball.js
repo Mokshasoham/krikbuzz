@@ -68,6 +68,11 @@ const ballSchema = new mongoose.Schema(
       enum: [null, 'bowled', 'caught', 'lbw', 'run-out', 'stumped'],
       default: null,
     },
+    fieldEvent: {
+      type: String,
+      enum: [null, 'catch', 'catch_drop', 'in_the_air'],
+      default: null,
+    },
     batter: { type: String, required: true },
     nonStriker: { type: String, required: true },
     bowler: { type: String, required: true },

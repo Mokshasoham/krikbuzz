@@ -59,6 +59,19 @@ export function deriveUmpireSignal(ball, pacing) {
     };
   }
 
+  if (ball.wicket && (ball.wicketType === 'caught' || ball.fieldEvent === 'catch')) {
+    return {
+      key: `ball-${ball.seq}`,
+      kind: 'catch',
+      badge: 'CAUGHT!',
+      title: 'Catch Taken — Out!',
+      subtitle: ball.dismissedPlayer ? `${ball.dismissedPlayer} caught out` : matchup,
+      tone: 'red',
+      durationMs: 4800,
+      isMajor: true,
+    };
+  }
+
   if (ball.wicket) {
     const how = (ball.wicketType || 'out').replace('-', ' ').toUpperCase();
     return {
@@ -73,12 +86,31 @@ export function deriveUmpireSignal(ball, pacing) {
     };
   }
 
-  if (ball.runs === 6) {
+  if (ball.fieldEvent === 'catch_drop') {
     return {
       key: `ball-${ball.seq}`,
-      kind: 'six',
-      badge: 'SIX!',
-      title: ball.extraType === 'no-ball' ? 'No-Ball Six!' : 'Maximum — Six!',
+      kind: 'catch_drop',
+      badge: 'DROPPED!',
+      title: ball.runs > 0 ? `Catch Dropped! (+${ball.runs})` : 'Catch Dropped!',
+      subtitle: `${ball.batter || 'Batter'} survives • ${matchup}`,
+      tone: 'amber',
+      durationMs: 4200,
+      isMajor: true,
+    };
+  }
+
+  if (ball.runs === 6) {
+    const lofted = ball.fieldEvent === 'in_the_air';
+    return {
+      key: `ball-${ball.seq}`,
+      kind: lofted ? 'in_the_air' : 'six',
+      badge: lofted ? 'AIR • SIX!' : 'SIX!',
+      title:
+        ball.extraType === 'no-ball'
+          ? 'No-Ball Six!'
+          : lofted
+          ? 'In the Air — Six!'
+          : 'Maximum — Six!',
       subtitle: matchup,
       tone: 'emerald',
       durationMs: 4200,
@@ -87,13 +119,32 @@ export function deriveUmpireSignal(ball, pacing) {
   }
 
   if (ball.runs === 4) {
+    const lofted = ball.fieldEvent === 'in_the_air';
     return {
       key: `ball-${ball.seq}`,
-      kind: 'four',
-      badge: 'FOUR',
-      title: ball.extraType === 'no-ball' ? 'No-Ball Four!' : 'Boundary — Four!',
+      kind: lofted ? 'in_the_air' : 'four',
+      badge: lofted ? 'AIR • FOUR!' : 'FOUR',
+      title:
+        ball.extraType === 'no-ball'
+          ? 'No-Ball Four!'
+          : lofted
+          ? 'In the Air — Four!'
+          : 'Boundary — Four!',
       subtitle: matchup,
       tone: 'sky',
+      durationMs: 3400,
+      isMajor: true,
+    };
+  }
+
+  if (ball.fieldEvent === 'in_the_air') {
+    return {
+      key: `ball-${ball.seq}`,
+      kind: 'in_the_air',
+      badge: 'IN THE AIR',
+      title: ball.runs > 0 ? `In the Air — Safe (+${ball.runs})` : 'In the Air — Safe!',
+      subtitle: matchup,
+      tone: 'amber',
       durationMs: 3200,
       isMajor: true,
     };
@@ -258,6 +309,9 @@ export function UmpireToyFigure({ kind = 'idle', size = 64, animKey = 'idle' }) 
   let showFootCrease = false;
   let showLbwPadRipple = false;
   let showFourSweep = false;
+  let showCatchBall = false;
+  let showDropBall = false;
+  let showAirArc = false;
   let headAnim = { rotate: 0 };
 
   switch (kind) {
@@ -269,6 +323,30 @@ export function UmpireToyFigure({ kind = 'idle', size = 64, animKey = 'idle' }) 
       headAnim = { rotate: [0, -4, 0] };
       showFinger = true;
       showLbwPadRipple = true;
+      break;
+    case 'catch':
+      rightArmAnim = { rotate: [10, 174, 168, 172] };
+      leftArmAnim = { rotate: [-8, -32, -20] };
+      bodyAnim = { y: [5, -7, 0], scale: [0.96, 1.06, 1] };
+      bodyTransition = { duration: 0.55, ease: BROADCAST_EASE };
+      showFinger = true;
+      showCatchBall = true;
+      break;
+    case 'catch_drop':
+      rightArmAnim = { rotate: [12, 138, 118, 132] };
+      leftArmAnim = { rotate: [-12, -138, -118, -132] };
+      bodyAnim = { y: [0, 3, -2, 0], x: [0, -2, 2, 0] };
+      bodyTransition = { duration: 0.75, ease: 'easeInOut' };
+      headAnim = { rotate: [0, -6, 6, -4, 0] };
+      showDropBall = true;
+      break;
+    case 'in_the_air':
+      rightArmAnim = { rotate: [10, 148, 135, 145] };
+      leftArmAnim = { rotate: [-8, -16, -12] };
+      bodyAnim = { y: [0, -3, 0] };
+      bodyTransition = { duration: 0.8, ease: 'easeInOut' };
+      headAnim = { rotate: [0, -6, -3, 0] };
+      showAirArc = true;
       break;
     case 'wicket':
       rightArmAnim = { rotate: [8, 172, 164, 170] };
@@ -389,6 +467,55 @@ export function UmpireToyFigure({ kind = 'idle', size = 64, animKey = 'idle' }) 
         />
       )}
 
+      {/* Caught cricket ball animation */}
+      {showCatchBall && (
+        <motion.g
+          initial={{ y: -22, x: 10, opacity: 0, scale: 0.7 }}
+          animate={{ y: 0, x: 0, opacity: 1, scale: [0.85, 1.15, 1] }}
+          transition={{ duration: 0.55, ease: BROADCAST_EASE }}
+        >
+          <circle cx="62" cy="40" r="5" fill="#B51A2B" stroke="#f8fafc" strokeWidth="1.1" />
+          <path d="M58.5 38 Q62 40 65.5 38" fill="none" stroke="#f8fafc" strokeWidth="0.9" />
+        </motion.g>
+      )}
+
+      {/* Dropped catch ball falling & bouncing */}
+      {showDropBall && (
+        <motion.g
+          initial={{ y: 0, opacity: 1 }}
+          animate={{ y: [0, 26, 18, 28], opacity: [1, 1, 0.9, 0.75] }}
+          transition={{ duration: 0.95, ease: 'easeInOut' }}
+        >
+          <circle cx="64" cy="54" r="5" fill="#B51A2B" stroke="#FFA586" strokeWidth="1.2" />
+          <path d="M60.5 52 Q64 54 67.5 52" fill="none" stroke="#f8fafc" strokeWidth="0.9" />
+        </motion.g>
+      )}
+
+      {/* Lofted 'in the air' ball arc overhead */}
+      {showAirArc && (
+        <>
+          <motion.path
+            d="M8 22 Q40 -4 72 22"
+            fill="none"
+            stroke="#FFA586"
+            strokeWidth="1.6"
+            strokeDasharray="3 3"
+            initial={{ pathLength: 0, opacity: 0 }}
+            animate={{ pathLength: 1, opacity: 0.85 }}
+            transition={{ duration: 0.75, ease: BROADCAST_EASE }}
+          />
+          <motion.circle
+            r="4.2"
+            fill="#B51A2B"
+            stroke="#f8fafc"
+            strokeWidth="1"
+            initial={{ cx: 10, cy: 20, opacity: 0 }}
+            animate={{ cx: [10, 40, 70], cy: [20, 6, 20], opacity: [0, 1, 0.9] }}
+            transition={{ duration: 0.95, ease: 'easeInOut' }}
+          />
+        </>
+      )}
+
       {/* Dark umpire trousers & shoes */}
       <rect x="30" y="69" width="9" height="23" rx="4" fill="#1e293b" />
       <rect x="41" y="69" width="9" height="23" rx="4" fill="#1e293b" />
@@ -470,9 +597,11 @@ export function UmpireToyFigure({ kind = 'idle', size = 64, animKey = 'idle' }) 
         {/* Eyes */}
         <circle cx="36.2" cy="27.5" r="1.5" fill="#0f172a" />
         <circle cx="43.8" cy="27.5" r="1.5" fill="#0f172a" />
-        {/* Friendly expression */}
-        {kind === 'wicket' || kind === 'lbw' ? (
+        {/* Expressive mouth matching the umpire call */}
+        {kind === 'wicket' || kind === 'lbw' || kind === 'catch' ? (
           <path d="M36.5 33 Q40 31.2 43.5 33" fill="none" stroke="#475569" strokeWidth="1.4" strokeLinecap="round" />
+        ) : kind === 'catch_drop' || kind === 'in_the_air' ? (
+          <circle cx="40" cy="33" r="1.9" fill="#475569" />
         ) : kind === 'six' || kind === 'four' ? (
           <path d="M35.5 31.8 Q40 36 44.5 31.8" fill="none" stroke="#0f172a" strokeWidth="1.5" strokeLinecap="round" />
         ) : (

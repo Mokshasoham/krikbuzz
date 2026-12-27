@@ -362,15 +362,26 @@ export function buildGroundedBallCommentary(ball) {
   const batter = ball.batter;
 
   if (ball.wicket) {
+    if (ball.wicketType === 'caught' || ball.fieldEvent === 'catch') {
+      return `${overLabel}: CAUGHT! ${bowler} dismisses ${ball.dismissedPlayer || batter} — clean catch taken.`;
+    }
     const how = ball.wicketType || 'out';
     return `${overLabel}: WICKET! ${bowler} dismisses ${ball.dismissedPlayer || batter} (${how}).`;
+  }
+  if (ball.fieldEvent === 'catch_drop') {
+    const tail =
+      ball.runs > 0
+        ? `${ball.runs} run${ball.runs === 1 ? '' : 's'} taken.`
+        : 'Dot ball after the drop.';
+    return `${overLabel}: CATCH DROPPED! ${batter} gets a life off ${bowler} — ${tail}`;
   }
   if (ball.extraType === 'wide') {
     return `${overLabel}: Wide from ${bowler}, ${ball.extras} extra run${ball.extras === 1 ? '' : 's'} added.`;
   }
   if (ball.extraType === 'no-ball') {
     const total = ball.runs + ball.extras;
-    return `${overLabel}: No-ball by ${bowler}! ${batter} adds ${total} total run${total === 1 ? '' : 's'} to the score.`;
+    const airTag = ball.fieldEvent === 'in_the_air' ? ' In the air!' : '';
+    return `${overLabel}: No-ball by ${bowler}!${airTag} ${batter} adds ${total} total run${total === 1 ? '' : 's'} to the score.`;
   }
   if (ball.extraType === 'bye') {
     return `${overLabel}: ${ball.extras} bye${ball.extras === 1 ? '' : 's'} taken off ${bowler}.`;
@@ -379,10 +390,19 @@ export function buildGroundedBallCommentary(ball) {
     return `${overLabel}: ${ball.extras} leg-bye${ball.extras === 1 ? '' : 's'} off ${bowler}.`;
   }
   if (ball.runs === 6) {
-    return `${overLabel}: SIX! ${batter} clears the rope off ${bowler}.`;
+    return ball.fieldEvent === 'in_the_air'
+      ? `${overLabel}: IN THE AIR... SIX! ${batter} launches ${bowler} over the rope.`
+      : `${overLabel}: SIX! ${batter} clears the rope off ${bowler}.`;
   }
   if (ball.runs === 4) {
-    return `${overLabel}: FOUR! ${batter} finds the boundary against ${bowler}.`;
+    return ball.fieldEvent === 'in_the_air'
+      ? `${overLabel}: IN THE AIR... FOUR! ${batter} clears the infield off ${bowler}.`
+      : `${overLabel}: FOUR! ${batter} finds the boundary against ${bowler}.`;
+  }
+  if (ball.fieldEvent === 'in_the_air') {
+    return ball.runs === 0
+      ? `${overLabel}: IN THE AIR... lands safely! Dot ball for ${batter} off ${bowler}.`
+      : `${overLabel}: IN THE AIR... falls safely! ${batter} takes ${ball.runs} run${ball.runs === 1 ? '' : 's'} off ${bowler}.`;
   }
   if (ball.runs === 0) {
     return `${overLabel}: Dot ball — ${bowler} keeps ${batter} quiet.`;
@@ -423,6 +443,7 @@ export async function generateBallCommentary(ball) {
     totalRuns: ball.totalRuns ?? ball.runs + ball.extras,
     wicket: ball.wicket,
     wicketType: ball.wicketType,
+    fieldEvent: ball.fieldEvent || null,
     dismissedPlayer: ball.dismissedPlayer,
     teamScore: ball.scoreboard
       ? `${ball.scoreboard.battingShortName} ${ball.scoreboard.runs}/${ball.scoreboard.wickets} (${ball.scoreboard.overs})`

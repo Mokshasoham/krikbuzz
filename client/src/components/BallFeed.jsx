@@ -116,6 +116,21 @@ export function BallFeed({ balls = [], maxItems = 30 }) {
                             OUT • {ball.wicketType}
                           </span>
                         )}
+                        {ball.fieldEvent === 'catch' && (
+                          <span className="rounded-full border border-[#B51A2B]/65 bg-[#B51A2B]/25 px-2 py-0.5 font-mono font-bold uppercase text-white">
+                            Catch
+                          </span>
+                        )}
+                        {ball.fieldEvent === 'catch_drop' && (
+                          <span className="rounded-full border border-[#FFA586]/50 bg-[#541A2E] px-2 py-0.5 font-mono font-bold uppercase text-[#FFA586]">
+                            Catch Dropped
+                          </span>
+                        )}
+                        {ball.fieldEvent === 'in_the_air' && (
+                          <span className="rounded-full border border-[#FFA586]/40 bg-[#384358]/70 px-2 py-0.5 font-mono font-bold uppercase text-[#FFA586]">
+                            In the Air
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
