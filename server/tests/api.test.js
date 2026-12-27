@@ -1243,4 +1243,121 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
       .send({ pick: 'teamA' });
     assert.equal(closedRes.status, 409);
   });
+
+  it('classifies live/stumps/super-over matches accurately, parses quirky innings/series labels, and avoids 20-item truncation & duplicates', async () => {
+    const {
+      normalizeMatchStatus,
+      parseInningTeam,
+      parseMatchMeta,
+      mapCricApiMatches,
+    } = await import('../src/services/fixtureService.js');
+
+    // 1. Live vs Completed vs Upcoming status normalization
+    assert.equal(
+      normalizeMatchStatus({
+        status: 'Match tied - Super over in progress...',
+        matchStarted: true,
+        matchEnded: true,
+      }),
+      'live'
+    );
+    assert.equal(
+      normalizeMatchStatus({
+        status: 'Day 2: Stumps - India trail by 42 runs',
+        matchStarted: true,
+        matchEnded: false,
+      }),
+      'live'
+    );
+    assert.equal(
+      normalizeMatchStatus({
+        status: 'Mumbai need 45 runs in 32 balls',
+        matchStarted: true,
+        matchEnded: false,
+      }),
+      'live'
+    );
+    assert.equal(
+      normalizeMatchStatus({
+        status: 'Thailand won by 5 wkts',
+        matchStarted: true,
+        matchEnded: true,
+      }),
+      'completed'
+    );
+    assert.equal(
+      normalizeMatchStatus({
+        status: 'Match tied - Rajasthan won the Super over',
+        matchStarted: true,
+        matchEnded: true,
+      }),
+      'completed'
+    );
+    assert.equal(
+      normalizeMatchStatus({
+        status: 'Match tied',
+        matchStarted: true,
+        matchEnded: true,
+      }),
+      'completed'
+    );
+    assert.equal(
+      normalizeMatchStatus({
+        status: 'Match starts at Dec 28, 09:00 GMT',
+        matchStarted: false,
+        matchEnded: false,
+      }),
+      'upcoming'
+    );
+
+    // 2. Comma-separated CricketData inning team quirk
+    const uzb = parseInningTeam('Thailand,Uzbekistan Inning 1', 'Thailand', 'Uzbekistan', 'THA', 'UZB');
+    assert.equal(uzb.teamName, 'Uzbekistan');
+    assert.equal(uzb.teamShortName, 'UZB');
+    assert.equal(uzb.displayLabel, 'Uzbekistan');
+
+    const andhra = parseInningTeam('Uttarakhand,Andhra Inning 1', 'Uttarakhand', 'Andhra', 'UTK', 'AND');
+    assert.equal(andhra.teamName, 'Andhra');
+    assert.equal(andhra.teamShortName, 'AND');
+
+    // 3. Real series/subtitle metadata extraction
+    const meta = parseMatchMeta(
+      { name: 'Gujarat vs Mumbai, Group B, Vijay Hazare Trophy Elite 2026-27', matchType: 'odi' },
+      'Gujarat',
+      'Mumbai'
+    );
+    assert.equal(meta.title, 'Gujarat vs Mumbai');
+    assert.equal(meta.subtitle, 'Group B');
+    assert.equal(meta.series, 'Vijay Hazare Trophy Elite 2026-27');
+
+    // 4. More than 20 rows (no truncation) + strict deduplication + accurate counts
+    const rawRows = Array.from({ length: 26 }, (_, idx) => ({
+      id: `fx-${idx}`,
+      name: `Team ${idx}A vs Team ${idx}B, Round ${idx}, Test Series 2026`,
+      matchType: 't20',
+      venue: `Ground ${idx}`,
+      date: '2026-12-27',
+      dateTimeGMT: '2026-12-27T10:00:00',
+      teams: [`Team ${idx}A`, `Team ${idx}B`],
+      status:
+        idx === 24
+          ? 'Match tied - Super over in progress...'
+          : idx === 25
+          ? 'Match starts tomorrow'
+          : `Team ${idx}A won by 10 runs`,
+      matchStarted: idx !== 25,
+      matchEnded: idx !== 24 && idx !== 25,
+      score: idx === 25 ? [] : [{ r: 150, w: 5, o: 20, inning: `Team ${idx}A Inning 1` }],
+    }));
+    // Inject duplicate row to verify dedupe
+    rawRows.push({ ...rawRows[24] });
+
+    const mapped = mapCricApiMatches(rawRows);
+    assert.equal(mapped.live.length, 1);
+    assert.equal(mapped.live[0].id, 'fx-24');
+    assert.equal(mapped.upcoming.length, 1);
+    assert.equal(mapped.upcoming[0].id, 'fx-25');
+    assert.equal(mapped.completed.length, 24);
+    assert.equal(mapped.live.length + mapped.upcoming.length + mapped.completed.length, 26);
+  });
 });

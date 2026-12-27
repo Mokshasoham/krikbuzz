@@ -127,7 +127,7 @@ export default function LandingPage() {
       <main className="mx-auto max-w-7xl space-y-12 px-4 pt-8 pb-20 sm:px-6 lg:pt-10">
         {/* Real 2026–27 Live & Upcoming Cricket Schedule (Front & Center) */}
         <div id="live-matches" className="scroll-mt-24">
-          <FixturesSection demoMatches={matchesList} currentDemoMatch={match} />
+          <FixturesSection showSimulatedButton />
         </div>
 
         {/* Simulated Demo Match Hero & Interactive Scoreboard */}

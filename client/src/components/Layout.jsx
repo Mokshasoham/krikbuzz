@@ -23,7 +23,7 @@ import { BROADCAST_EASE, SPRING_SNAPPY } from './MotionPrimitives.jsx';
 import { TeamLogo } from './TeamLogo.jsx';
 
 const BASE_NAV = [
-  { to: '/live', label: 'Simulated', icon: Radio, liveDot: true },
+  { to: '/live', label: 'Demo Match', icon: Radio, liveDot: true },
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/predictions', label: 'Predict', icon: Target },
   { to: '/leaderboard', label: 'Ranks', icon: Trophy },
@@ -32,7 +32,7 @@ const BASE_NAV = [
 ];
 
 const MOBILE_NAV = [
-  { to: '/live', label: 'Sim', icon: Radio },
+  { to: '/live', label: 'Demo', icon: Radio },
   { to: '/predictions', label: 'Predict', icon: Target },
   { to: '/leaderboard', label: 'Ranks', icon: Trophy },
   { to: '/chat', label: 'Chat', icon: MessageSquare },
@@ -181,29 +181,35 @@ export function Layout({ children }) {
         })}
       </nav>
 
-      {/* Compact Live Score Pill */}
+      {/* Compact Demo Match Score Pill */}
       {match?.scoreboard && (
         <Link
           to="/live"
           onClick={isMobile ? onClose : undefined}
-          className="mx-2.5 mb-2.5 flex items-center justify-between gap-2 rounded-2xl border border-[#384358] bg-[#1B2438] px-2.5 py-2 transition hover:border-[#384358]"
+          title="Open Demo Match simulator"
+          className="mx-2.5 mb-2.5 block rounded-2xl border border-[#384358] bg-[#1B2438] px-2.5 py-2 transition hover:border-[#FFA586]/45"
         >
-          <div className="flex min-w-0 items-center gap-2">
-            <TeamLogo code={match.scoreboard.battingShortName} size="xs" />
-            <div className="min-w-0 leading-tight">
-              <span className="font-display block text-xs font-bold text-white">
-                {match.scoreboard.battingShortName}
-              </span>
-              <span className="font-mono text-[9px] text-slate-400 tabular-nums">
-                {match.scoreboard.overs} ov
-              </span>
-            </div>
-          </div>
-          <span className="font-score text-xl font-bold leading-none text-white tabular-nums">
-            {match.scoreboard.runs}
-            <span className="text-slate-500">/</span>
-            {match.scoreboard.wickets}
+          <span className="mb-1 block font-mono text-[9px] font-bold tracking-wider text-[#FFA586] uppercase">
+            Demo Match
           </span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <TeamLogo code={match.scoreboard.battingShortName} size="xs" />
+              <div className="min-w-0 leading-tight">
+                <span className="font-display block text-xs font-bold text-white">
+                  {match.scoreboard.battingShortName}
+                </span>
+                <span className="font-mono text-[9px] text-slate-400 tabular-nums">
+                  {match.scoreboard.overs} ov
+                </span>
+              </div>
+            </div>
+            <span className="font-score text-xl font-bold leading-none text-white tabular-nums">
+              {match.scoreboard.runs}
+              <span className="text-slate-500">/</span>
+              {match.scoreboard.wickets}
+            </span>
+          </div>
         </Link>
       )}
 
