@@ -12,14 +12,19 @@ import { apiRequest, getWsUrl } from '../lib/api.js';
 const MatchSocketContext = createContext(null);
 
 const ACTIVE_MATCH_KEY = 'krikbuzz_active_match';
+const RETIRED_SIM_IDS = new Set(['aus-nz-3rd-test-2026', 'sa-eng-2nd-test-2026']);
 
 function readInitialMatchId(fallback = 'demo') {
   try {
     if (typeof window !== 'undefined') {
       const m = window.location.pathname.match(/^\/match\/([^/]+)/);
-      if (m?.[1]) return decodeURIComponent(m[1]);
+      if (m?.[1]) {
+        const decoded = decodeURIComponent(m[1]);
+        if (!RETIRED_SIM_IDS.has(decoded)) return decoded;
+      }
       const saved = sessionStorage.getItem(ACTIVE_MATCH_KEY);
-      if (saved) return saved;
+      if (saved && !RETIRED_SIM_IDS.has(saved)) return saved;
+      if (saved && RETIRED_SIM_IDS.has(saved)) sessionStorage.removeItem(ACTIVE_MATCH_KEY);
     }
   } catch {
     // ignore storage errors

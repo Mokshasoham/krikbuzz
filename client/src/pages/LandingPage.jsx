@@ -76,20 +76,31 @@ export default function LandingPage() {
 
           <nav className="hidden items-center gap-1 text-xs font-medium text-slate-300 md:flex">
             {[
-              { to: '/live', label: 'Live' },
+              { to: '/#live-matches', label: 'Live Scores', anchor: true },
+              { to: '/live', label: 'Simulated' },
               { to: '/predictions', label: 'Predict' },
               { to: '/leaderboard', label: 'Ranks' },
               { to: '/chat', label: 'Chat' },
               { to: '/ask', label: 'Ask' },
-            ].map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="rounded-full px-3 py-1.5 transition hover:bg-[#384358]/55 hover:text-white"
-              >
-                {item.label}
-              </Link>
-            ))}
+            ].map((item) =>
+              item.anchor ? (
+                <a
+                  key={item.to}
+                  href="#live-matches"
+                  className="rounded-full px-3 py-1.5 transition hover:bg-[#384358]/55 hover:text-white"
+                >
+                  {item.label}
+                </a>
+              ) : (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="rounded-full px-3 py-1.5 transition hover:bg-[#384358]/55 hover:text-white"
+                >
+                  {item.label}
+                </Link>
+              )
+            )}
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -114,8 +125,13 @@ export default function LandingPage() {
       </div>
 
       <main className="mx-auto max-w-7xl space-y-12 px-4 pt-8 pb-20 sm:px-6 lg:pt-10">
-        {/* Featured Live Match Hero & Animated Scoreboard */}
-        <section aria-label="Featured live match">
+        {/* Real 2026–27 Live & Upcoming Cricket Schedule (Front & Center) */}
+        <div id="live-matches" className="scroll-mt-24">
+          <FixturesSection demoMatches={matchesList} currentDemoMatch={match} />
+        </div>
+
+        {/* Simulated Demo Match Hero & Interactive Scoreboard */}
+        <section aria-label="Simulated demo match">
           <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -123,9 +139,9 @@ export default function LandingPage() {
               transition={{ duration: 0.38, ease: BROADCAST_EASE }}
               className="space-y-5 lg:col-span-5"
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#FFA586]/40 bg-[#FFA586]/12 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[#FFA586] uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#B51A2B] live-dot" />
-                {match?.status === 'completed' ? 'Match Completed' : 'Featured Live Match'}
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#FFA586]/40 bg-[#541A2E]/60 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[#FFA586] uppercase">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FFA586]" />
+                {match?.status === 'completed' ? 'Demo Completed' : 'Simulated Match • Demo'}
               </div>
 
               {/* Team Crests Versus Lockup */}
@@ -163,7 +179,7 @@ export default function LandingPage() {
                   className="group inline-flex items-center gap-2 rounded-lg bg-[#B51A2B] px-5 py-3 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#991524]"
                 >
                   <Radio className="h-4 w-4" aria-hidden="true" />
-                  Open Match Centre
+                  Open Simulated Match
                   <ArrowRight
                     className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
                     aria-hidden="true"
@@ -263,9 +279,6 @@ export default function LandingPage() {
             )}
           </section>
         )}
-
-        {/* 2026–27 Live & Upcoming Cricket Schedule */}
-        <FixturesSection demoMatches={matchesList} currentDemoMatch={match} />
 
         {/* Live Commentary & Featured Players / Team Stats */}
         <section aria-label="Commentary and player statistics" className="grid gap-5 lg:grid-cols-12">

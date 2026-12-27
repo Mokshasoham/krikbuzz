@@ -23,7 +23,7 @@ import { BROADCAST_EASE, SPRING_SNAPPY } from './MotionPrimitives.jsx';
 import { TeamLogo } from './TeamLogo.jsx';
 
 const BASE_NAV = [
-  { to: '/live', label: 'Live', icon: Radio, liveDot: true },
+  { to: '/live', label: 'Simulated', icon: Radio, liveDot: true },
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/predictions', label: 'Predict', icon: Target },
   { to: '/leaderboard', label: 'Ranks', icon: Trophy },
@@ -32,7 +32,7 @@ const BASE_NAV = [
 ];
 
 const MOBILE_NAV = [
-  { to: '/live', label: 'Live', icon: Radio },
+  { to: '/live', label: 'Sim', icon: Radio },
   { to: '/predictions', label: 'Predict', icon: Target },
   { to: '/leaderboard', label: 'Ranks', icon: Trophy },
   { to: '/chat', label: 'Chat', icon: MessageSquare },

@@ -44,9 +44,8 @@ export const DEMO_OVERS_PER_INNINGS = 20;
 export const DEMO_MAX_WICKETS = 10;
 
 /**
- * All in-progress simulated live match rooms exposed under `/api/matches`, `/ws`,
- * `/live`, and `/match/:id` so fans can watch balls, animated umpire calls,
- * predictions, leaderboard, chat, and Ask the Match on every live match.
+ * Only the dedicated `demo` match is simulated automatically.
+ * Real in-progress international/BBL matches NEVER receive fake simulated balls.
  */
 export const LIVE_SIMULATED_MATCHES = [
   {
@@ -56,100 +55,6 @@ export const LIVE_SIMULATED_MATCHES = [
     format: 'T20',
     oversPerInnings: DEMO_OVERS_PER_INNINGS,
     teams: DEMO_TEAMS,
-  },
-  {
-    matchId: 'aus-nz-3rd-test-2026',
-    title: 'Australia vs New Zealand',
-    venue: 'Melbourne Cricket Ground (MCG), Melbourne',
-    format: 'TEST',
-    oversPerInnings: 20,
-    teams: {
-      teamA: {
-        name: 'Australia',
-        shortName: 'AUS',
-        color: '#eab308',
-        batters: [
-          'T. Head',
-          'J. Weatherald',
-          'J. Clayton',
-          'S. Smith',
-          'C. Green',
-          'J. Inglis',
-          'A. Carey',
-          'P. Cummins',
-          'T. Murphy',
-          'S. Boland',
-          'J. Hazlewood',
-        ],
-        bowlers: ['P. Cummins', 'J. Hazlewood', 'S. Boland', 'T. Murphy', 'C. Green'],
-      },
-      teamB: {
-        name: 'New Zealand',
-        shortName: 'NZ',
-        color: '#1f2937',
-        batters: [
-          'T. Latham',
-          'D. Conway',
-          'K. Williamson',
-          'R. Ravindra',
-          'D. Mitchell',
-          'G. Phillips',
-          'T. Blundell',
-          'N. Smith',
-          'M. Henry',
-          'K. Jamieson',
-          'M. Rae',
-        ],
-        bowlers: ['M. Henry', 'K. Jamieson', 'N. Smith', 'M. Rae', 'G. Phillips', 'R. Ravindra'],
-      },
-    },
-  },
-  {
-    matchId: 'sa-eng-2nd-test-2026',
-    title: 'South Africa vs England',
-    venue: 'SuperSport Park, Centurion',
-    format: 'TEST',
-    oversPerInnings: 20,
-    teams: {
-      teamA: {
-        name: 'South Africa',
-        shortName: 'SA',
-        color: '#166534',
-        batters: [
-          'A. Markram',
-          'M. Ackerman',
-          'D. Bedingham',
-          'T. de Zorzi',
-          'T. Bavuma',
-          'R. Rickelton',
-          'W. Mulder',
-          'M. Jansen',
-          'K. Rabada',
-          'K. Maharaj',
-          'D. Paterson',
-        ],
-        bowlers: ['K. Rabada', 'M. Jansen', 'W. Mulder', 'K. Maharaj', 'D. Paterson'],
-      },
-      teamB: {
-        name: 'England',
-        shortName: 'ENG',
-        color: '#1d4ed8',
-        batters: [
-          'B. Duckett',
-          'E. Gay',
-          'J. Cox',
-          'H. Brook',
-          'J. Root',
-          'B. Stokes',
-          'D. Lawrence',
-          'G. Atkinson',
-          'O. Robinson',
-          'J. Archer',
-          'M. Potts',
-        ],
-        bowlers: ['O. Robinson', 'G. Atkinson', 'J. Archer', 'D. Lawrence', 'B. Stokes', 'M. Potts'],
-      },
-    },
   },
 ];
 

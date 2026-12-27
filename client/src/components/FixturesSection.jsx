@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, CalendarClock, CheckCircle2, Clock, MapPin, Radio } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 import { apiRequest } from '../lib/api.js';
 import { BROADCAST_EASE, SPRING_SNAPPY } from './MotionPrimitives.jsx';
 import { TeamLogo } from './TeamLogo.jsx';
@@ -40,25 +39,14 @@ function formatCountdown(isoString, nowMs) {
   return `In ${Math.max(1, mins)}m`;
 }
 
-function FixtureCard({ fixture, nowMs, liveRoom = null }) {
+function FixtureCard({ fixture, nowMs }) {
   const isLive = fixture.status === 'live';
   const isUpcoming = fixture.status === 'upcoming';
   const localTime = formatMatchDateTime(fixture.startTime);
   const countdown = isUpcoming ? formatCountdown(fixture.startTime, nowMs) : null;
-  const hasLiveRoom = Boolean(liveRoom);
-  const primaryTo = hasLiveRoom
-    ? `/match/${encodeURIComponent(fixture.id)}`
-    : `/fixture/${encodeURIComponent(fixture.id)}`;
 
   const scoresByTeam = {};
-  if (hasLiveRoom && liveRoom.scoreboard) {
-    const sb = liveRoom.scoreboard;
-    scoresByTeam[sb.battingShortName] = [`${sb.runs}/${sb.wickets} (${sb.overs})`];
-    if (liveRoom.innings === 2 && liveRoom.inningsSummary?.[1]) {
-      const i1 = liveRoom.inningsSummary[1];
-      scoresByTeam[i1.battingShortName] = [`${i1.runs}/${i1.wickets} (${i1.overs})`];
-    }
-  } else if (Array.isArray(fixture.inningsScores)) {
+  if (Array.isArray(fixture.inningsScores)) {
     for (const inn of fixture.inningsScores) {
       if (!inn?.teamShortName) continue;
       if (!scoresByTeam[inn.teamShortName]) scoresByTeam[inn.teamShortName] = [];
@@ -70,7 +58,7 @@ function FixtureCard({ fixture, nowMs, liveRoom = null }) {
 
   return (
     <Link
-      to={primaryTo}
+      to={`/fixture/${encodeURIComponent(fixture.id)}`}
       className="group block min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[#FFA586]"
     >
       <motion.div
@@ -184,28 +172,12 @@ function FixtureCard({ fixture, nowMs, liveRoom = null }) {
 
             <div className="flex items-center justify-between gap-2 pt-0.5">
               <p className="truncate text-[11px] leading-snug text-[#FFA586]/90">
-                {hasLiveRoom
-                  ? 'Live predictions, chat, umpire calls & AI'
-                  : fixture.statusNote || (isUpcoming ? 'Match preview & timings' : 'Full scorecard')}
+                {fixture.statusNote || (isUpcoming ? 'Match preview & timings' : 'Full scorecard')}
               </p>
               <span className="shrink-0 font-mono text-[10px] font-semibold text-slate-300 transition-colors group-hover:text-white">
-                {hasLiveRoom
-                  ? 'Watch Live →'
-                  : fixture.hasScorecard || isLive
-                  ? 'Scorecard →'
-                  : 'Details →'}
+                {fixture.hasScorecard || isLive ? 'Scorecard →' : 'Details →'}
               </span>
             </div>
-            {hasLiveRoom && (
-              <div className="flex items-center justify-between gap-2 pt-1 text-[10px]">
-                <span className="rounded-full border border-[#FFA586]/30 bg-[#541A2E]/60 px-2 py-0.5 font-mono font-semibold text-[#FFA586] uppercase">
-                  Simulated Live View
-                </span>
-                <span className="truncate text-slate-400">
-                  Real Snapshot: {fixture.scoreSummary || 'Day 1'}
-                </span>
-              </div>
-            )}
           </div>
         </Card>
       </motion.div>
@@ -214,7 +186,6 @@ function FixtureCard({ fixture, nowMs, liveRoom = null }) {
 }
 
 export function FixturesSection({ demoMatches = [], currentDemoMatch = null }) {
-  const { liveMatches } = useMatchSocket();
   const [fixtures, setFixtures] = useState({
     live: [],
     upcoming: [],
@@ -223,7 +194,7 @@ export function FixturesSection({ demoMatches = [], currentDemoMatch = null }) {
     snapshotDate: null,
   });
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('upcoming'); // live | upcoming | completed
+  const [activeTab, setActiveTab] = useState('live'); // live | upcoming | completed
   const [formatFilter, setFormatFilter] = useState('ALL');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -257,14 +228,6 @@ export function FixturesSection({ demoMatches = [], currentDemoMatch = null }) {
       clearInterval(tick);
     };
   }, []);
-
-  const liveRoomById = useMemo(() => {
-    const map = {};
-    for (const m of liveMatches || []) {
-      if (m?.matchId) map[m.matchId] = m;
-    }
-    return map;
-  }, [liveMatches]);
 
   const demoCompleted = useMemo(
     () => demoMatches.filter((m) => m.status === 'completed'),
@@ -309,43 +272,53 @@ export function FixturesSection({ demoMatches = [], currentDemoMatch = null }) {
           </h2>
         </div>
 
-        {/* Rounded Tabs */}
-        <div
-          role="tablist"
-          aria-label="Match schedule tabs"
-          className="flex max-w-full flex-wrap items-center gap-1 rounded-full border border-[#384358] bg-[#1B2438] p-1 font-mono text-[11px]"
-        >
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                role="tab"
-                type="button"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold transition-colors ${
-                  active ? 'text-white' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="fixtures-hub-tab"
-                    transition={SPRING_SNAPPY}
-                    className="absolute inset-0 rounded-full bg-[#B51A2B]"
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-                <span
-                  className={`relative z-10 rounded-full px-1.5 text-[10px] tabular-nums ${
-                    active ? 'bg-white/20 text-white' : 'bg-[#384358]/60 text-slate-300'
+        {/* Rounded Tabs + Separate Simulated Match Button */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Match schedule tabs"
+            className="flex max-w-full flex-wrap items-center gap-1 rounded-full border border-[#384358] bg-[#1B2438] p-1 font-mono text-[11px]"
+          >
+            {tabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  type="button"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold transition-colors ${
+                    active ? 'text-white' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+                  {active && (
+                    <motion.span
+                      layoutId="fixtures-hub-tab"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-full bg-[#B51A2B]"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                  <span
+                    className={`relative z-10 rounded-full px-1.5 text-[10px] tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#384358]/60 text-slate-300'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <Link
+            to="/live"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#FFA586]/40 bg-[#541A2E]/60 px-3 py-1.5 font-mono text-[10px] font-bold tracking-wider text-[#FFA586] uppercase transition hover:border-[#FFA586] hover:text-white"
+          >
+            <Radio className="h-3 w-3" aria-hidden="true" />
+            Simulated Match
+          </Link>
         </div>
       </div>
 
@@ -393,14 +366,9 @@ export function FixturesSection({ demoMatches = [], currentDemoMatch = null }) {
           >
             {activeTab === 'live' ? (
               fixtures.live.length > 0 ? (
-                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
                   {fixtures.live.map((fx) => (
-                    <FixtureCard
-                      key={fx.id}
-                      fixture={fx}
-                      nowMs={nowMs}
-                      liveRoom={liveRoomById[fx.id] || null}
-                    />
+                    <FixtureCard key={fx.id} fixture={fx} nowMs={nowMs} />
                   ))}
                 </div>
               ) : (

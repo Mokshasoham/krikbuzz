@@ -51,7 +51,7 @@ function classifySnapshotFixtures(nowMs = Date.now(), { includeDetails = false }
     const startMs = new Date(fx.startTime).getTime();
     const endMs = new Date(fx.endTime).getTime();
     let status = fx.status;
-    if (nowMs > endMs) {
+    if (fx.status === 'completed' || nowMs > endMs) {
       status = 'completed';
     } else if (nowMs >= startMs && nowMs <= endMs) {
       status = 'live';
@@ -72,6 +72,7 @@ function classifySnapshotFixtures(nowMs = Date.now(), { includeDetails = false }
 
   return {
     source: 'schedule-snapshot',
+    liveFeedConnected: Boolean(env.cricketApiKey),
     snapshotDate: FIXTURE_SNAPSHOT_DATE,
     fetchedAt: new Date(nowMs).toISOString(),
     live,
@@ -240,6 +241,7 @@ function mapCricApiMatches(rawList = []) {
 
   return {
     source: 'cricketdata-live',
+    liveFeedConnected: true,
     snapshotDate: null,
     fetchedAt: new Date().toISOString(),
     live,

@@ -205,31 +205,40 @@ export default function LiveMatchPage() {
   const [centerTab, setCenterTab] = useState('commentary');
 
   useEffect(() => {
-    if (routeMatchId && routeMatchId !== matchId) {
+    if (
+      routeMatchId &&
+      routeMatchId !== matchId &&
+      routeMatchId !== 'aus-nz-3rd-test-2026' &&
+      routeMatchId !== 'sa-eng-2nd-test-2026'
+    ) {
       setActiveMatchId(routeMatchId);
+    } else if (!routeMatchId && matchId !== 'demo') {
+      setActiveMatchId('demo');
     }
   }, [routeMatchId, matchId, setActiveMatchId]);
-
-  const isRealTestRoom =
-    matchId === 'aus-nz-3rd-test-2026' || matchId === 'sa-eng-2nd-test-2026';
 
   return (
     <Layout>
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <LiveMatchSwitcher />
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FFA586]/30 bg-[#541A2E]/45 px-3.5 py-2">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="rounded-full bg-[#B51A2B] px-2 py-0.5 font-mono text-[9px] font-bold tracking-wider text-white uppercase">
+              Simulated
+            </span>
+            <span className="font-medium text-slate-200">
+              Demo Match Simulation — not an official stadium feed
+            </span>
           </div>
-          {isRealTestRoom && (
-            <Link
-              to={`/fixture/${encodeURIComponent(matchId)}`}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#384358] bg-[#242F49] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#FFA586] transition hover:border-[#FFA586]/50 hover:text-white"
-            >
-              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-              Day 1 Real Snapshot
-            </Link>
-          )}
+          <Link
+            to="/"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#384358] bg-[#242F49] px-3 py-1 font-mono text-[10px] font-semibold text-[#FFA586] transition hover:border-[#FFA586]/50 hover:text-white"
+          >
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Real Live Matches →
+          </Link>
         </div>
+
+        <LiveMatchSwitcher />
 
         <ErrorBanner message={apiError} onRetry={refreshMatch} />
 

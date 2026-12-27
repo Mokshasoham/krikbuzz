@@ -21,7 +21,6 @@ import {
 } from '../components/MotionPrimitives.jsx';
 import { TeamLogo } from '../components/TeamLogo.jsx';
 import { Card, EmptyState, ErrorBanner } from '../components/UI.jsx';
-import { useMatchSocket } from '../context/MatchSocketContext.jsx';
 import { apiRequest } from '../lib/api.js';
 
 function formatMatchDateTime(isoString) {
@@ -61,7 +60,6 @@ function fmtCell(val) {
 
 export default function FixtureDetailPage() {
   const { id } = useParams();
-  const { liveMatches } = useMatchSocket();
   const [fixture, setFixture] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -96,8 +94,8 @@ export default function FixtureDetailPage() {
       const idTick = setInterval(() => setNowMs(Date.now()), 1000);
       return () => clearInterval(idTick);
     }
-    if (fixture.status === 'live' && fixture.source === 'cricketdata-live') {
-      const poll = setInterval(() => loadFixture(false), 60_000);
+    if (fixture.status === 'live') {
+      const poll = setInterval(() => loadFixture(false), 30_000);
       return () => clearInterval(poll);
     }
     return undefined;
@@ -143,8 +141,8 @@ export default function FixtureDetailPage() {
           {fixture && (
             <span className="rounded-full border border-[#384358] bg-[#1B2438] px-3 py-1 font-mono text-[10px] font-semibold text-slate-400">
               {fixture.source === 'cricketdata-live'
-                ? 'Live Scores Feed'
-                : `Verified Snapshot • ${fixture.snapshotDate || '2026-12-26'}`}
+                ? 'Live Scores Feed (Auto-updating)'
+                : `Real Scores Snapshot • ${fixture.snapshotDate || '2026-12-27'}`}
             </span>
           )}
         </div>
@@ -361,21 +359,11 @@ export default function FixtureDetailPage() {
               </div>
 
               <Link
-                to={
-                  liveMatches.some((m) => m.matchId === fixture.id)
-                    ? `/match/${encodeURIComponent(fixture.id)}`
-                    : '/live'
-                }
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                  liveMatches.some((m) => m.matchId === fixture.id)
-                    ? 'bg-[#B51A2B] text-white hover:bg-[#991524]'
-                    : 'border border-[#384358] bg-[#242F49] text-[#FFA586] hover:border-[#FFA586]/50'
-                }`}
+                to="/live"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#FFA586]/40 bg-[#541A2E]/60 px-3.5 py-1.5 text-xs font-semibold text-[#FFA586] transition hover:border-[#FFA586] hover:text-white"
               >
                 <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-                {liveMatches.some((m) => m.matchId === fixture.id)
-                  ? 'Watch Live & Predict'
-                  : 'Open Ball-by-Ball Live Match'}
+                Open Simulated Match (Demo)
               </Link>
             </div>
 
@@ -685,8 +673,10 @@ export default function FixtureDetailPage() {
 
                     {fixture.source !== 'cricketdata-live' && (
                       <p className="mt-4 rounded-lg border border-[#384358] bg-[#1B2438]/70 px-3 py-2 text-[11px] text-slate-400">
-                        External match snapshot dated {fixture.snapshotDate || '2026-12-26'}. Live
-                        ball-by-ball streaming is active on the Featured Match Centre.
+                        Verified real score snapshot dated {fixture.snapshotDate || '2026-12-27'}. To
+                        stream automatic real-time updates for live matches, set{' '}
+                        <span className="font-mono text-slate-200">CRICKET_API_KEY</span> on the
+                        backend.
                       </p>
                     )}
                   </Card>

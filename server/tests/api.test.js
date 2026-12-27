@@ -950,21 +950,32 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     assert.ok(Array.isArray(ausNz.inningsScores) && ausNz.inningsScores.length >= 1);
   });
 
-  it('GET /api/fixtures/:id returns full verified scorecard details and 404 for unknown fixture', async () => {
+  it('GET /api/fixtures/:id returns full verified Dec 27 scorecard details and 404 for unknown fixture', async () => {
+    const indSl = await request.get('/api/fixtures/ind-sl-3rd-t20i-2026');
+    assert.equal(indSl.status, 200);
+    assert.equal(indSl.body.fixture.id, 'ind-sl-3rd-t20i-2026');
+    assert.equal(indSl.body.fixture.details.innings[0].runs, 147);
+    assert.equal(indSl.body.fixture.details.innings[0].wickets, 3);
+    assert.equal(indSl.body.fixture.details.innings[0].overs, '10.5');
+
     const res = await request.get('/api/fixtures/aus-nz-3rd-test-2026');
     assert.equal(res.status, 200);
     assert.equal(res.body.fixture.id, 'aus-nz-3rd-test-2026');
-    assert.equal(res.body.fixture.details.innings[0].runs, 81);
+    assert.equal(res.body.fixture.details.innings[0].runs, 109);
     assert.equal(res.body.fixture.details.innings[0].wickets, 3);
-    assert.equal(res.body.fixture.details.innings[0].overs, '29.0');
-    assert.ok(res.body.fixture.details.innings[0].batting.length >= 5);
-    assert.ok(res.body.fixture.details.innings[0].bowling.length >= 4);
+    assert.equal(res.body.fixture.details.innings[0].overs, '45.0');
+    assert.equal(res.body.fixture.details.innings[1].runs, 228);
 
     const saEng = await request.get('/api/fixtures/sa-eng-2nd-test-2026');
     assert.equal(saEng.status, 200);
-    assert.equal(saEng.body.fixture.details.innings.length, 2);
-    assert.equal(saEng.body.fixture.details.innings[0].runs, 247);
-    assert.equal(saEng.body.fixture.details.innings[1].runs, 8);
+    assert.equal(saEng.body.fixture.details.innings.length, 3);
+    assert.equal(saEng.body.fixture.details.innings[0].runs, 16);
+    assert.equal(saEng.body.fixture.details.innings[1].runs, 267);
+    assert.equal(saEng.body.fixture.details.innings[2].runs, 247);
+
+    const bblDone = await request.get('/api/fixtures/bbl-thu-ren-2026');
+    assert.equal(bblDone.status, 200);
+    assert.equal(bblDone.body.fixture.status, 'completed');
 
     const missing = await request.get('/api/fixtures/does-not-exist');
     assert.equal(missing.status, 404);
@@ -1147,49 +1158,25 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     await Ball.deleteMany({ matchId: 'demo', cycle: 98 });
   });
 
-  it('supports multiple live matches with separate squads, WS rooms, predictions, and chat', async () => {
-    const ausNzId = 'aus-nz-3rd-test-2026';
-    const saEngId = 'sa-eng-2nd-test-2026';
+  it('keeps real in-progress matches separate from the simulated demo match', async () => {
+    const { LIVE_SIMULATED_MATCHES } = await import('../src/config/teams.js');
+    const { Match } = await import('../src/models/Match.js');
+    const { ensureAllLiveMatches } = await import('../src/services/matchService.js');
 
-    const ausNzDoc = await ensureDemoMatch(ausNzId);
-    const saEngDoc = await ensureDemoMatch(saEngId);
-    assert.equal(ausNzDoc.teams.teamA.shortName, 'AUS');
-    assert.equal(ausNzDoc.teams.teamB.shortName, 'NZ');
-    assert.equal(saEngDoc.teams.teamA.shortName, 'SA');
-    assert.equal(saEngDoc.teams.teamB.shortName, 'ENG');
-
-    const matchesRes = await request.get('/api/matches');
-    assert.equal(matchesRes.status, 200);
-    const ids = matchesRes.body.matches.map((m) => m.matchId);
-    assert.ok(ids.includes('demo'));
-    assert.ok(ids.includes(ausNzId));
-    assert.ok(ids.includes(saEngId));
-
-    // Step ball on AUS vs NZ and verify WS isolation + prediction on Over 1
-    const { ws: nzWs, messages: nzMsgs } = await openWs(`/ws?matchId=${ausNzId}&since=0`);
-    const { ws: saWs, messages: saMsgs } = await openWs(`/ws?matchId=${saEngId}&since=0`);
-    await waitFor(
-      () =>
-        nzMsgs.some((m) => m.type === 'sync_complete') &&
-        saMsgs.some((m) => m.type === 'sync_complete'),
-      2500
+    assert.deepEqual(
+      LIVE_SIMULATED_MATCHES.map((m) => m.matchId),
+      ['demo']
     );
 
-    const predRes = await request
-      .post(`/api/matches/${ausNzId}/predictions`)
-      .set('Authorization', `Bearer ${fanToken}`)
-      .send({ innings: 1, over: 1, bucket: '6-10' });
-    assert.equal(predRes.status, 201);
+    const seeded = await ensureAllLiveMatches();
+    assert.deepEqual(
+      seeded.map((m) => m.matchId),
+      ['demo']
+    );
 
-    const stepBall = await simulatorManager.step(ausNzId);
-    assert.equal(stepBall.matchId, ausNzId);
-
-    const nzGot = await waitFor(() => nzMsgs.some((m) => m.type === 'ball' && m.seq === stepBall.seq), 2000);
-    assert.equal(nzGot, true);
-    await new Promise((r) => setTimeout(r, 120));
-    assert.equal(saMsgs.filter((m) => m.type === 'ball').length, 0);
-
-    nzWs.close();
-    saWs.close();
+    // Real in-progress fixtures are NOT auto-seeded as fake simulated match docs
+    assert.equal(await Match.exists({ matchId: 'ind-sl-3rd-t20i-2026' }), null);
+    assert.equal(await Match.exists({ matchId: 'aus-nz-3rd-test-2026' }), null);
+    assert.equal(await Match.exists({ matchId: 'sa-eng-2nd-test-2026' }), null);
   });
 });
