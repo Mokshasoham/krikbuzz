@@ -50,6 +50,11 @@ export const env = {
   moderationFailClosed: process.env.MODERATION_FAIL_CLOSED === 'true',
   cricketApiKey: (process.env.CRICKET_API_KEY || '').trim(),
   cricketApiCacheMs: parseIntBounded(process.env.CRICKET_API_CACHE_MS, 900000, 60000, 3600000),
+  sportmonksApiToken: (process.env.SPORTMONKS_API_TOKEN || '').trim(),
+  sportmonksBaseUrl: (process.env.SPORTMONKS_BASE_URL || 'https://cricket.sportmonks.com/api/v2.0')
+    .trim()
+    .replace(/\/+$/, ''),
+  sportmonksCacheMs: parseIntBounded(process.env.SPORTMONKS_CACHE_MS, 60000, 15000, 3600000),
 };
 
 export function validateRuntimeEnv() {

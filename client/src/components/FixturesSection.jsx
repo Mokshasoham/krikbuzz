@@ -312,7 +312,9 @@ export function FixturesSection({
               International & Domestic Cricket
             </p>
             <span className="rounded-full border border-[#384358] bg-[#1B2438] px-2 py-0.5 font-mono text-[9px] font-semibold text-slate-400">
-              {fixtures.source === 'cricketdata-live'
+              {fixtures.source === 'sportmonks-live'
+                ? 'Sportmonks Live Feed'
+                : fixtures.source === 'cricketdata-live'
                 ? 'Live Scores Feed'
                 : `Schedule • ${fixtures.snapshotDate || 'Dec 2026'}`}
             </span>

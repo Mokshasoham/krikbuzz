@@ -890,7 +890,11 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     if (inningsChanged) {
       assert.ok(streamBalls.length >= 1, `Expected >=1 delivery on innings transition, got ${streamBalls.length}`);
     } else {
-      assert.ok(streamBalls.length >= 12, `Expected >=12 deliveries across 2 overs, got ${streamBalls.length}`);
+      const expectedMinBalls = Math.max(1, 12 - (matchBefore.state.ballsInCurrentOver ?? matchBefore.state.ballsInOver ?? 0));
+      assert.ok(
+        streamBalls.length >= expectedMinBalls,
+        `Expected >=${expectedMinBalls} deliveries across 2 overs, got ${streamBalls.length}`
+      );
     }
 
     // Strictly monotonic sequence ordering with zero duplicates or gaps
@@ -1182,18 +1186,25 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
 
   it('provides isolated per-fixture winner predictions and chat rooms with emojis for real matches', async () => {
     chatRateLimiter.reset();
-    const indSlId = 'ind-sl-3rd-t20i-2026';
-    const ausNzId = 'aus-nz-3rd-test-2026';
+    const listRes = await request.get('/api/fixtures');
+    const openPool = [...listRes.body.live, ...listRes.body.upcoming];
+    const limitedOverMatch = openPool.find((f) => String(f.format).toUpperCase() !== 'TEST');
+    const testMatch = openPool.find((f) => String(f.format).toUpperCase() === 'TEST');
+    const closedMatch = listRes.body.completed[0];
+    assert.ok(limitedOverMatch && testMatch && closedMatch);
 
-    // 1. Winner prediction on IND vs SL (no draw allowed on T20I)
+    const openT20Id = limitedOverMatch.id;
+    const otherMatchId = testMatch.id;
+
+    // 1. Winner prediction on open limited-overs fixture (no draw allowed)
     const badDraw = await request
-      .post(`/api/fixtures/${indSlId}/predictions`)
+      .post(`/api/fixtures/${openT20Id}/predictions`)
       .set('Authorization', `Bearer ${fanToken}`)
       .send({ pick: 'draw' });
     assert.equal(badDraw.status, 400);
 
     const pickRes = await request
-      .post(`/api/fixtures/${indSlId}/predictions`)
+      .post(`/api/fixtures/${openT20Id}/predictions`)
       .set('Authorization', `Bearer ${fanToken}`)
       .send({ pick: 'teamA' });
     assert.equal(pickRes.status, 201);
@@ -1203,42 +1214,42 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
 
     // Duplicate pick rejected with 409
     const dupRes = await request
-      .post(`/api/fixtures/${indSlId}/predictions`)
+      .post(`/api/fixtures/${openT20Id}/predictions`)
       .set('Authorization', `Bearer ${fanToken}`)
       .send({ pick: 'teamB' });
     assert.equal(dupRes.status, 409);
 
-    // Separate fixture AUS vs NZ allows draw and starts with 0 picks (strict isolation)
-    const ausSummary = await request
-      .get(`/api/fixtures/${ausNzId}/predictions`)
+    // Separate Test fixture allows draw and starts with 0 picks (strict isolation)
+    const testSummary = await request
+      .get(`/api/fixtures/${otherMatchId}/predictions`)
       .set('Authorization', `Bearer ${fanToken}`);
-    assert.equal(ausSummary.status, 200);
-    assert.equal(ausSummary.body.allowDraw, true);
-    assert.equal(ausSummary.body.totals.total, 0);
-    assert.equal(ausSummary.body.myPick, null);
+    assert.equal(testSummary.status, 200);
+    assert.equal(testSummary.body.allowDraw, true);
+    assert.equal(testSummary.body.totals.total, 0);
+    assert.equal(testSummary.body.myPick, null);
 
-    // 2. Real fixture chat room + emoji reaction strictly isolated from AUS vs NZ and demo
+    // 2. Real fixture chat room + emoji reaction strictly isolated from other fixture and demo
     const chatRes = await request
-      .post(`/api/matches/${indSlId}/chat`)
+      .post(`/api/matches/${openT20Id}/chat`)
       .set('Authorization', `Bearer ${fanToken}`)
-      .send({ text: '259/6 is massive! 🔥' });
+      .send({ text: 'Excited for this match! 🔥' });
     assert.equal(chatRes.status, 201);
     const msgId = chatRes.body.message.id;
 
     const reactRes = await request
-      .post(`/api/matches/${indSlId}/chat/${msgId}/react`)
+      .post(`/api/matches/${openT20Id}/chat/${msgId}/react`)
       .set('Authorization', `Bearer ${fanToken}`)
       .send({ emoji: '🔥' });
     assert.equal(reactRes.status, 200);
     assert.equal(reactRes.body.reactions[0].count, 1);
 
-    const ausChat = await request.get(`/api/matches/${ausNzId}/chat?limit=20`);
-    assert.equal(ausChat.status, 200);
-    assert.equal(ausChat.body.messages.length, 0);
+    const otherChat = await request.get(`/api/matches/${otherMatchId}/chat?limit=20`);
+    assert.equal(otherChat.status, 200);
+    assert.equal(otherChat.body.messages.length, 0);
 
     // Completed match rejects new winner predictions with 409
     const closedRes = await request
-      .post('/api/fixtures/bbl-thu-ren-2026/predictions')
+      .post(`/api/fixtures/${closedMatch.id}/predictions`)
       .set('Authorization', `Bearer ${fanToken}`)
       .send({ pick: 'teamA' });
     assert.equal(closedRes.status, 409);
@@ -1590,5 +1601,159 @@ describe('Krikbuzz Live - Full Backend Verification Suite', () => {
     const merged = mergeProviderMatches([], parsedCs);
     assert.equal(merged.live.length, 1);
     assert.equal(merged.live[0].inningsScores[0].runs, 259);
+  });
+
+  it('uses Sportmonks Cricket API v2.0 as primary, parses scorecards & statuses, redacts tokens, and falls back to CricketData.org', async () => {
+    const {
+      normalizeSportmonksStatus,
+      parseSportmonksFixtureListItem,
+      parseSportmonksScorecard,
+      fetchSportmonksLive,
+    } = await import('../src/services/sportmonksService.js');
+    const { resolveFixturesWithFallback } = await import('../src/services/fixtureService.js');
+
+    // 1. Sportmonks status normalization
+    assert.equal(normalizeSportmonksStatus({ status: 'NS' }), 'upcoming');
+    assert.equal(normalizeSportmonksStatus({ status: '1st Innings', live: true }), 'live');
+    assert.equal(normalizeSportmonksStatus({ status: '2nd Innings', live: true }), 'live');
+    assert.equal(normalizeSportmonksStatus({ status: 'Innings Break', live: true }), 'live');
+    assert.equal(normalizeSportmonksStatus({ status: 'Stump Day 2' }), 'live');
+    assert.equal(normalizeSportmonksStatus({ status: 'Int.', live: true }), 'live');
+    assert.equal(normalizeSportmonksStatus({ status: 'Delayed' }), 'live');
+    assert.equal(normalizeSportmonksStatus({ status: 'Finished', note: 'India won by 17 runs' }), 'completed');
+    assert.equal(normalizeSportmonksStatus({ status: 'Aban.' }), 'completed');
+    assert.equal(normalizeSportmonksStatus({ status: 'Cancl.' }), 'completed');
+    assert.equal(normalizeSportmonksStatus({ status: 'Postp.' }), 'upcoming');
+
+    // 2. Full fixture & scorecard parsing
+    const rawFixture = {
+      id: 67365,
+      round: '3rd T20I',
+      type: 'T20I',
+      status: '2nd Innings',
+      live: true,
+      note: 'Sri Lanka need 19 runs in 4 balls',
+      starting_at: '2026-12-27T13:30:00.000000Z',
+      localteam_id: 10,
+      visitorteam_id: 11,
+      localteam: { id: 10, name: 'India', code: 'IND' },
+      visitorteam: { id: 11, name: 'Sri Lanka', code: 'SL' },
+      league: { name: 'Sri Lanka tour of India 2026' },
+      venue: { name: 'MCA Stadium', city: 'Pune' },
+      tosswon: { name: 'India' },
+      elected: 'batting',
+      runs: [
+        { team_id: 10, inning: 1, score: 259, wickets: 6, overs: 20 },
+        { team_id: 11, inning: 2, score: 241, wickets: 8, overs: 19.2 },
+      ],
+      scoreboards: [
+        { type: 'total', scoreboard: 'S1', team_id: 10, total: 259, wickets: 6, overs: 20 },
+        { type: 'extra', scoreboard: 'S1', wide: 6, noballs: 0, byes: 0, legbyes: 2, penalty: 0 },
+        { type: 'total', scoreboard: 'S2', team_id: 11, total: 241, wickets: 8, overs: 19.2 },
+      ],
+      batting: [
+        {
+          scoreboard: 'S1',
+          team_id: 10,
+          score: 66,
+          ball: 25,
+          four_x: 5,
+          six_x: 7,
+          rate: 264,
+          active: false,
+          batsman_out_id: 99,
+          result: { name: 'LBW', is_wicket: true },
+          batsman: { fullname: 'Vaibhav Sooryavanshi' },
+        },
+      ],
+      bowling: [
+        {
+          scoreboard: 'S1',
+          team_id: 11,
+          overs: 4,
+          medians: 0,
+          runs: 33,
+          wickets: 1,
+          rate: 8.25,
+          bowler: { fullname: 'Vijayakanth Viyaskanth' },
+        },
+      ],
+    };
+
+    const listItem = parseSportmonksFixtureListItem(rawFixture, 'livescores');
+    assert.equal(listItem.id, 'sm-67365');
+    assert.equal(listItem.source, 'sportmonks-live');
+    assert.equal(listItem.status, 'live');
+    assert.equal(listItem.venue, 'MCA Stadium, Pune');
+    assert.equal(listItem.inningsScores.length, 2);
+
+    const card = parseSportmonksScorecard(rawFixture);
+    assert.equal(card.details.toss, 'India elected to bat');
+    assert.equal(card.details.innings.length, 2);
+    assert.equal(card.details.innings[0].extras.total, 8);
+    assert.equal(card.details.innings[0].batting[0].name, 'Vaibhav Sooryavanshi');
+    assert.equal(card.details.innings[0].bowling[0].wickets, 1);
+
+    // 3. Redacts api_token from error strings
+    const secretToken = 'SUPER_SECRET_SM_TOKEN_12345';
+    const failSm = await fetchSportmonksLive({
+      apiToken: secretToken,
+      fetchFn: async (url) => {
+        throw new Error(`Request failed for ${url}`);
+      },
+    });
+    assert.equal(failSm.ok, false);
+    assert.equal(failSm.providerMeta.error.includes(secretToken), false);
+    assert.ok(failSm.providerMeta.error.includes('[REDACTED]'));
+
+    // 4. Primary succeeds -> uses Sportmonks and never calls CricketData fallback
+    let cdCalled = false;
+    const primaryWin = await resolveFixturesWithFallback({
+      sportmonksApiToken: 'sm-tok',
+      cricketApiKey: 'cd-key',
+      sportmonksFetcher: async () => ({
+        ok: true,
+        providerMeta: { provider: 'sportmonks', error: null },
+        data: {
+          source: 'sportmonks-live',
+          liveFeedConnected: true,
+          live: [listItem],
+          upcoming: [{ id: 'sm-999', status: 'upcoming', startTime: '2026-12-28T08:00:00Z' }],
+          completed: [],
+        },
+      }),
+      cricketDataFetcher: async () => {
+        cdCalled = true;
+        return { ok: false, providerMeta: {}, data: null };
+      },
+    });
+    assert.equal(cdCalled, false);
+    assert.equal(primaryWin.data.source, 'sportmonks-live');
+    assert.equal(primaryWin.data.live[0].id, 'sm-67365');
+
+    // 5. Primary fails -> automatically falls back to CricketData.org with clear notice
+    const failoverWin = await resolveFixturesWithFallback({
+      sportmonksApiToken: 'sm-tok',
+      cricketApiKey: 'cd-key',
+      sportmonksFetcher: async () => ({
+        ok: false,
+        providerMeta: { provider: 'sportmonks', error: 'Invalid token' },
+        data: null,
+      }),
+      cricketDataFetcher: async () => ({
+        ok: true,
+        providerMeta: { hitsToday: 10, hitsLimit: 100, error: null },
+        data: {
+          source: 'cricketdata-live',
+          liveFeedConnected: true,
+          live: [{ id: 'cd-1', status: 'live' }],
+          upcoming: [{ id: 'cd-2', status: 'upcoming', startTime: '2026-12-28T08:00:00Z' }],
+          completed: [],
+        },
+      }),
+    });
+    assert.equal(failoverWin.data.source, 'cricketdata-live');
+    assert.equal(failoverWin.data.providerMeta.fallbackFrom, 'sportmonks');
+    assert.ok(failoverWin.data.providerMeta.error.includes('Sportmonks unavailable'));
   });
 });

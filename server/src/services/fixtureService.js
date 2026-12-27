@@ -1,6 +1,10 @@
 import { env } from '../config/env.js';
 import { FIXTURE_SNAPSHOT_DATE, VERIFIED_FIXTURES_2026 } from '../config/fixtures.js';
 import { logger } from '../utils/logger.js';
+import {
+  fetchSportmonksFixtureById,
+  fetchSportmonksLive,
+} from './sportmonksService.js';
 
 let cache = {
   expiresAt: 0,
@@ -318,7 +322,7 @@ function classifySnapshotFixtures(nowMs = Date.now(), { includeDetails = false, 
 
   return {
     source: 'schedule-snapshot',
-    liveFeedConnected: Boolean(env.cricketApiKey),
+    liveFeedConnected: Boolean(env.sportmonksApiToken || env.cricketApiKey),
     snapshotDate: FIXTURE_SNAPSHOT_DATE,
     fetchedAt: new Date(nowMs).toISOString(),
     ...(providerMeta ? { providerMeta } : {}),
@@ -883,29 +887,70 @@ export async function fetchCricketDataLive({
   };
 }
 
-export async function getCricketFixtures() {
-  const now = Date.now();
-  if (cache.data && now < cache.expiresAt) {
-    return cache.data;
+/**
+ * Resolves live fixtures using priority order:
+ * 1. Sportmonks Cricket API v2.0 (primary when SPORTMONKS_API_TOKEN is set)
+ * 2. CricketData.org (fallback when Sportmonks is unset, fails, or returns empty)
+ * 3. Schedule snapshot (last-resort fallback; never fabricates live scores over a healthy feed)
+ */
+export async function resolveFixturesWithFallback({
+  sportmonksApiToken = env.sportmonksApiToken,
+  sportmonksBaseUrl = env.sportmonksBaseUrl,
+  cricketApiKey = env.cricketApiKey,
+  sportmonksFetcher = fetchSportmonksLive,
+  cricketDataFetcher = fetchCricketDataLive,
+  nowMs = Date.now(),
+} = {}) {
+  let sportmonksError = null;
+
+  // 1. Primary: Sportmonks Cricket API v2.0
+  if (sportmonksApiToken) {
+    const smRes = await sportmonksFetcher({
+      apiToken: sportmonksApiToken,
+      baseUrl: sportmonksBaseUrl,
+      nowMs,
+    });
+    if (smRes?.ok && smRes.data) {
+      const result = { ...smRes.data };
+      if (result.upcoming.length === 0) {
+        result.upcoming = mergeUpcomingWithoutDuplicates(
+          result.upcoming,
+          classifySnapshotFixtures(nowMs).upcoming
+        );
+      }
+      return { data: result, ttlMs: env.sportmonksCacheMs };
+    }
+    sportmonksError = smRes?.providerMeta?.error || 'Sportmonks unavailable';
+    logger.warn('fixtures.sportmonks_primary_failed', { message: sportmonksError });
   }
 
-  if (env.cricketApiKey) {
-    const liveRes = await fetchCricketDataLive({ apiKey: env.cricketApiKey });
+  // 2. Fallback: CricketData.org
+  if (cricketApiKey) {
+    const liveRes = await cricketDataFetcher({ apiKey: cricketApiKey });
 
-    if (liveRes.ok && liveRes.data) {
-      const result = liveRes.data;
+    if (liveRes?.ok && liveRes.data) {
+      const result = { ...liveRes.data };
+      if (sportmonksError) {
+        result.providerMeta = {
+          ...result.providerMeta,
+          fallbackFrom: 'sportmonks',
+          sportmonksError,
+          error: result.providerMeta?.error
+            ? `Sportmonks failed (${sportmonksError}) | ${result.providerMeta.error}`
+            : `Sportmonks unavailable — automatically using CricketData.org (${sportmonksError})`,
+        };
+      }
 
       // Only supplement upcoming scheduled fixtures if provider omitted upcoming items.
       // NEVER fabricate or inject snapshot `live` matches into a live provider response!
       if (result.upcoming.length === 0) {
         result.upcoming = mergeUpcomingWithoutDuplicates(
           result.upcoming,
-          classifySnapshotFixtures(now).upcoming
+          classifySnapshotFixtures(nowMs).upcoming
         );
       }
 
-      // Dynamically stretch TTL slightly only if free-tier daily quota is nearly exhausted
-      const { hitsLimit, hitsToday } = liveRes.providerMeta;
+      const { hitsLimit, hitsToday } = liveRes.providerMeta || {};
       const remaining =
         hitsLimit != null && hitsToday != null ? hitsLimit - hitsToday : null;
       const ttl =
@@ -913,19 +958,45 @@ export async function getCricketFixtures() {
           ? Math.max(env.cricketApiCacheMs, 1_800_000)
           : env.cricketApiCacheMs;
 
-      cache = { data: result, expiresAt: now + ttl };
-      return result;
+      return { data: result, ttlMs: ttl };
     }
 
-    logger.warn('fixtures.external_api_empty_or_limited', liveRes.providerMeta);
-    const fallback = classifySnapshotFixtures(now, { providerMeta: liveRes.providerMeta });
-    cache = { data: fallback, expiresAt: now + 60_000 };
-    return fallback;
+    const combinedMeta = {
+      ...liveRes?.providerMeta,
+      ...(sportmonksError ? { sportmonksError } : {}),
+      error: [
+        sportmonksError ? `Sportmonks: ${sportmonksError}` : null,
+        liveRes?.providerMeta?.error ? `CricketData: ${liveRes.providerMeta.error}` : null,
+      ]
+        .filter(Boolean)
+        .join(' | ') || 'External cricket providers unavailable',
+    };
+    logger.warn('fixtures.external_api_empty_or_limited', combinedMeta);
+    return {
+      data: classifySnapshotFixtures(nowMs, { providerMeta: combinedMeta }),
+      ttlMs: 60_000,
+    };
   }
 
-  const snapshot = classifySnapshotFixtures(now);
-  cache = { data: snapshot, expiresAt: now + 60_000 };
-  return snapshot;
+  // 3. Last-resort schedule snapshot (no keys configured, or Sportmonks failed with no backup key)
+  const meta = sportmonksError
+    ? { provider: 'sportmonks', error: `Sportmonks: ${sportmonksError}` }
+    : null;
+  return {
+    data: classifySnapshotFixtures(nowMs, { providerMeta: meta }),
+    ttlMs: 60_000,
+  };
+}
+
+export async function getCricketFixtures() {
+  const now = Date.now();
+  if (cache.data && now < cache.expiresAt) {
+    return cache.data;
+  }
+
+  const { data, ttlMs } = await resolveFixturesWithFallback({ nowMs: now });
+  cache = { data, expiresAt: now + ttlMs };
+  return data;
 }
 
 export async function getCricketFixtureById(id) {
@@ -943,7 +1014,25 @@ export async function getCricketFixtureById(id) {
     (fx) => fx.id === cleanId
   );
 
-  if (env.cricketApiKey && !localMatch) {
+  const isSportmonksId = cleanId.startsWith('sm-');
+
+  if (isSportmonksId && env.sportmonksApiToken) {
+    const rawId = cleanId.slice(3);
+    const parsed = await fetchSportmonksFixtureById({
+      rawId,
+      apiToken: env.sportmonksApiToken,
+      baseUrl: env.sportmonksBaseUrl,
+    });
+    if (parsed) {
+      detailCache.set(cleanId, {
+        data: parsed,
+        expiresAt: now + Math.min(env.sportmonksCacheMs, 60_000),
+      });
+      return parsed;
+    }
+  }
+
+  if (env.cricketApiKey && !localMatch && !isSportmonksId) {
     try {
       const url = `https://api.cricapi.com/v1/match_scorecard?apikey=${encodeURIComponent(
         env.cricketApiKey
@@ -1000,12 +1089,50 @@ export async function getCricketFixtureById(id) {
     return null;
   }
 
-  if (!localMatch) return null;
+  // Summary fallback from cached list (covers Sportmonks summary-only plans or unavailable scorecards)
+  if (!localMatch) {
+    const list = await getCricketFixtures();
+    const found = [...list.live, ...list.upcoming, ...list.completed].find((f) => f.id === cleanId);
+    if (found) {
+      const fallbackInnings = Array.isArray(found.inningsScores)
+        ? found.inningsScores.map((inn) => ({
+            label: `${inn.teamName} Innings`,
+            teamShortName: inn.teamShortName,
+            teamName: inn.teamName,
+            runs: inn.runs ?? 0,
+            wickets: inn.wickets ?? 0,
+            overs: inn.overs,
+            runRate: null,
+            extras: null,
+            batting: [],
+            didNotBat: [],
+            fallOfWickets: [],
+            bowling: [],
+            note: 'Summary score from live feed (full scorecard unavailable on current API plan/endpoint).',
+          }))
+        : [];
+      return {
+        ...found,
+        source: found.source || list.source,
+        liveFeedConnected: list.liveFeedConnected,
+        snapshotDate: list.snapshotDate,
+        fetchedAt: list.fetchedAt,
+        details: found.details || {
+          toss: null,
+          sessionNote: found.statusNote || null,
+          seriesNote: found.series || null,
+          innings: fallbackInnings,
+          highlights: [],
+        },
+      };
+    }
+    return null;
+  }
 
   const result = {
     ...localMatch,
     source: 'schedule-snapshot',
-    liveFeedConnected: Boolean(env.cricketApiKey),
+    liveFeedConnected: Boolean(env.sportmonksApiToken || env.cricketApiKey),
     snapshotDate: FIXTURE_SNAPSHOT_DATE,
     fetchedAt: new Date(now).toISOString(),
     details: localMatch.details || {

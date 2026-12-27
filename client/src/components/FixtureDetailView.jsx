@@ -133,7 +133,11 @@ export function FixtureDetailView({
         {fixture && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-[#384358] bg-[#1B2438] px-3 py-1 font-mono text-[10px] font-semibold text-slate-400">
-              {fixture.source === 'cricketdata-live'
+              {fixture.source === 'sportmonks-live'
+                ? fixture.status === 'live'
+                  ? 'Sportmonks Live (Auto-updating)'
+                  : 'Sportmonks Live Feed'
+                : fixture.source === 'cricketdata-live'
                 ? fixture.status === 'live'
                   ? 'Live Scores Feed (Auto-updating)'
                   : 'CricketData Live Feed'
